@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WhiteWorld » Правила сервера</title>
+<link rel="icon" href="icon.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300;400;600;800&family=Onest:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg2: #faf7ff;
+    --bg3: #f3eeff;
+    --border: rgba(255,85,255,0.1);
+    --border2: rgba(255,85,255,0.18);
+    --text: #1a1020;
+    --muted: rgba(26,16,32,0.5);
+    --muted2: rgba(26,16,32,0.3);
+    --accent: #FF55FF;
+    --accent2: #cc33cc;
+    --glow: rgba(255,85,255,0.15);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'Onest', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    height: 60px;
+    padding: 0 2rem;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    background: rgba(255,255,255,0.85);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+  }
+  .nav-logo img {
+    height: 28px;
+    image-rendering: pixelated;
+  }
+  .nav-title {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .nav-back {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.825rem;
+    color: var(--muted);
+    text-decoration: none;
+    padding: 6px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border2);
+    transition: color 0.2s, border-color 0.2s, background 0.2s;
+  }
+  .nav-back:hover {
+    color: var(--accent);
+    border-color: rgba(255,85,255,0.35);
+    background: rgba(255,85,255,0.04);
+  }
+
+  /* HERO */
+  .page-hero {
+    padding: 7rem 2rem 4rem;
+    max-width: 860px;
+    margin: 0 auto;
+    position: relative;
+  }
+  .page-hero::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 50%; right: 0;
+    height: 320px;
+    background: radial-gradient(ellipse 80% 100% at 50% 0%, rgba(255,85,255,0.06) 0%, transparent 70%);
+    pointer-events: none;
+    transform: translateX(-50%);
+    width: 100%;
+  }
+  .page-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+    font-weight: 500;
+    margin-bottom: 1.2rem;
+    background: #fff;
+    padding: 5px 14px;
+    border-radius: 100px;
+    border: 1px solid rgba(255,85,255,0.2);
+  }
+  .page-tag::before {
+    content: '';
+    width: 12px; height: 1px;
+    background: var(--accent);
+    display: block;
+  }
+  .page-title {
+    font-family: 'Unbounded', sans-serif;
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1.05;
+    margin-bottom: 1rem;
+  }
+  .page-meta {
+    font-size: 0.85rem;
+    color: var(--muted);
+    font-weight: 300;
+  }
+  .page-meta span {
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  /* TOC */
+  .toc-wrap {
+    max-width: 860px;
+    margin: 0 auto 1rem;
+    padding: 0 2rem;
+  }
+  .toc {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem 2rem;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 0.5rem 2rem;
+  }
+  .toc-heading {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted2);
+    margin-bottom: 0.75rem;
+    grid-column: 1 / -1;
+  }
+  .toc a {
+    font-size: 0.85rem;
+    color: var(--muted);
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 0;
+    transition: color 0.2s;
+  }
+  .toc a:hover { color: var(--accent); }
+  .toc-num {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 0.65rem;
+    font-weight: 600;
+    color: var(--accent);
+    background: rgba(255,85,255,0.08);
+    border-radius: 4px;
+    padding: 2px 6px;
+    flex-shrink: 0;
+  }
+
+  /* CONTENT */
+  .rules-content {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 2rem 2rem 6rem;
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+  }
+
+  /* SECTION */
+  .rule-section {
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .rule-section:hover { border-color: var(--border2); }
+
+  .rule-section-header {
+    padding: 1.5rem 2rem;
+    background: var(--bg2);
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.2s;
+  }
+  .rule-section-header:hover { background: var(--bg3); }
+
+  .rule-num {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #fff;
+    background: var(--accent);
+    border-radius: 8px;
+    padding: 4px 10px;
+    flex-shrink: 0;
+    box-shadow: 0 2px 10px var(--glow);
+  }
+  .rule-section-title {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    flex: 1;
+  }
+  .rule-chevron {
+    color: var(--muted2);
+    font-size: 1rem;
+    transition: transform 0.3s;
+    flex-shrink: 0;
+  }
+  .rule-section.open .rule-chevron { transform: rotate(180deg); }
+
+  .rule-items {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.4s ease;
+  }
+  .rule-section.open .rule-items { max-height: 4000px; }
+
+  .rule-item {
+    padding: 1.25rem 2rem;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 1.2rem;
+    align-items: flex-start;
+  }
+  .rule-item:hover { background: rgba(255,85,255,0.02); }
+  .rule-item-num {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--accent2);
+    flex-shrink: 0;
+    margin-top: 3px;
+    min-width: 36px;
+  }
+  .rule-item-body { flex: 1; }
+  .rule-item-text {
+    font-size: 0.9rem;
+    color: var(--text);
+    line-height: 1.65;
+    font-weight: 400;
+  }
+  .rule-penalty {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 0.6rem;
+    font-size: 0.78rem;
+    color: var(--accent2);
+    background: rgba(255,85,255,0.06);
+    border: 1px solid rgba(255,85,255,0.15);
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-weight: 400;
+  }
+  .rule-penalty::before {
+    content: '⚠';
+    font-size: 0.7rem;
+  }
+
+  /* FOOTER */
+  .rules-footer {
+    border-top: 1px solid var(--border);
+    padding: 2rem;
+    max-width: 860px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+  .rules-footer-brand {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 0.8rem;
+    color: var(--muted);
+    font-weight: 400;
+  }
+  .rules-footer-date {
+    font-size: 0.78rem;
+    color: var(--muted2);
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .page-hero > * { animation: fadeUp 0.5s ease both; }
+  .page-hero > *:nth-child(1) { animation-delay: 0s; }
+  .page-hero > *:nth-child(2) { animation-delay: 0.08s; }
+  .page-hero > *:nth-child(3) { animation-delay: 0.16s; }
+
+  @media (max-width: 640px) {
+    .rule-item { flex-direction: column; gap: 0.4rem; }
+    .toc { grid-template-columns: 1fr 1fr; }
+    nav { padding: 0 1rem; }
+    .page-hero, .toc-wrap, .rules-content { padding-left: 1rem; padding-right: 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="nav-logo">
+    <img src="LogoSite.png" alt="WhiteWorld">
+  </a>
+  <div class="nav-title">Правила сервера</div>
+  <a href="index.html" class="nav-back">← На главную</a>
+</nav>
+
+<div class="page-hero">
+  <div class="page-tag">Документ</div>
+  <h1 class="page-title">Правила сервера</h1>
+  <p class="page-meta">Последнее обновление — <span>22.05.2026</span></p>
+</div>
+
+<!-- TOC -->
+<div class="toc-wrap">
+  <div class="toc">
+    <div class="toc-heading">Содержание</div>
+    <a href="#s1"><span class="toc-num">1</span> Общее</a>
+    <a href="#s2"><span class="toc-num">2</span> Донат</a>
+    <a href="#s3"><span class="toc-num">3</span> Аккаунт</a>
+    <a href="#s4"><span class="toc-num">4</span> Общение</a>
+    <a href="#s5"><span class="toc-num">5</span> Гриферство</a>
+    <a href="#s6"><span class="toc-num">6</span> Игровой мир</a>
+    <a href="#s7"><span class="toc-num">7</span> Игровой опыт</a>
+  </div>
+</div>
+
+<div class="rules-content">
+
+  <!-- 1 -->
+  <div class="rule-section open" id="s1">
+    <div class="rule-section-header" onclick="toggleSection(this)">
+      <span class="rule-num">01</span>
+      <span class="rule-section-title">Общее</span>
+      <span class="rule-chevron">▾</span>
+    </div>
+    <div class="rule-items">
+      <div class="rule-item">
+        <span class="rule-item-num">1.1</span>
+        <div class="rule-item-body"><p class="rule-item-text">Играя на сервере вы автоматически соглашаетесь со всеми правилами, перечисленными ниже.</p></div>
+      </div>
+      <div class="rule-item">
+        <span class="rule-item-num">1.2</span>
+        <div class="rule-item-body"><p class="rule-item-text">Незнание правил не освобождает вас от ответственности.</p></div>
+      </div>
+      <div class="rule-item">
+        <span class="rule-item-num">1.3</span>
+        <div class="rule-item-body"><p class="rule-item-text">Администрация сервера оставляет за собой право предотвращать нарушения и наказывать нарушителей по причине, не указанной в правилах или без объяснения причин.</p></div>
+      </div>
+      <div class="rule-item">
+        <span class="rule-item-num">1.4</span>
+        <div class="rule-item-body"><p class="rule-item-text">Сервер предоставляется «как есть», без каких-либо гарантий правильной работы. В случае возникновения проблем или форс-мажоров, Администрация может отказать в возврате утерянных вещей или виртуальных ценностей.</p></div>
+      </div>
+      <div class="rule-item">
+        <span class="rule-item-num">1.5</span>
+        <div class="rule-item-body"><p class="rule-item-text">Модераторы являются доверенными лицами сервера и администрации и действуют в соответствии с данными правилами.</p></div>
+      </div>
+      <div class="rule-item">
+        <span class="rule-item-num">1.6</span>
+        <div class="rule-item-body"><p class="rule-item-text">Степень наказания нарушителя определяется индивидуально, исходя из ситуации. Администрация оставляет за собой право самостоятельно определять степень нарушения.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2 -->
+  <div class="rule-section" id="s2">
+    <div class="rule-section-header" onclick="toggleSection(this)">
+      <span class="rule-num">02</span>
+      <span class="rule-section-title">Донат</span>
+      <span class="rule-chevron">▾</span>
+    </div>
+    <div class="rule-items">
+      <div class="rule-item">
+        <span class="rule-item-num">2.1</span>
+        <div class="rule-item-body"><p class="rule-item-text">Донат является основным способом материальной поддержки сервера. Покупка доната — исключительно инициатива игрока, никто не вправе на неё повлиять.</p></div>
+      </div>
+      <div class="rule-item">
+        <span class="rule-item-num">2.2</span>
+        <div class="rule-item-body"><p class="rule-item-text">Возврат потраченных средств не предоставляется ни при каких условиях.</p></div>
+      </div>
+      <div class="rule-item">
+        <span class="rule-item-num">2.3</span>
+        <div class="rule-item-body"><p class="rule-item-text">В случае совершения донатером грубых нарушений (степень определяется Администрацией — п.1.6), игрок может лишиться привилегии без возврата средств.</p></div>
+      </div>
+      <div class="rule-item">
+        <span class="rule-item-num">2.4</span>
+        <div class="rule-item-body"><p class="rule-item-text">В случае передачи аккаунта с донатом другому игроку, привилегия может быть изъята без возврата средств.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3 -->
+  <div class="rule-section" id="s3">
+    <div class="rule-section-header" onclick="toggleSection(this)">
+      <span class="rule-num">03</span>
+      <span class="rule-section-title">Аккаунт</span>
+      <span class="rule-chevron">▾</span>
+    </div>
+    <div class="rule-items">
+      <div class="rule-item">
+        <span class="rule-item-num">3.1</span>
+        <div class="rule-item-body"><p class="rule-item-text">Каждому игроку разрешается использовать не более 2 аккаунтов на одном IP.</p></div>
+      </div>
+      <div class="rule-item">
+        <span class="rule-item-num">3.2</span>
+        <div class="rule-item-body"><p class="rule-item-text">Не допускается использование оскорбительных никнеймов.</p><div class="rule-penalty">Перманентный бан аккаунта</div></div>
+      </div>
+      <div class="rule-item">
+        <span class="rule-item-num">3.3</span>
+        <div class="rule-item-body"><p class="rule-item-text">Запрещено выдавать себя за Администрацию или другого игрока.</p><div class="rule-penalty">Наказание на усмотрение Администрации</div></div>
+      </div>
+      <div class="rule-item">
+        <span class="rule-item-num">3.4</span>
+        <div class="rule-item-body"><p class="rule-item-text">Запрещено использовать никнейм, схожий с никнеймом Администрации.</p></div>
+      </div>
+      <div class="rule-item">
+        <span class="rule-item-num">3.5</span>
+        <div class="rule-item-body"><p class="rule-item-text">Владелец аккаунта несёт полную ответственность за его безопасность. В случае взлома Администрация может отказать в возврате утерянных ценностей.</p></div>
+      </div>
+      <div class="rule-item">
+        <span class="rule-item-num">3.6</span>
+        <div class="rule-item-body"><p class="rule-item-text">При получении бана игрок может использовать другой аккаунт (не более 2, согласно п.3.1).</p></div>
+      </div>
+      <div class="rule-item">
+        <span class="rule-item-num">3.7</span>
+        <div class="rule-item-body"><p class="rule-item-text">В случае потери доступа к аккаунту, обратитесь к Администрации через соц. сети.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4 -->
+  <div class="rule-section" id="s4">
+    <div class="rule-section-header" onclick="toggleSection(this)">
+      <span class="rule-num">04</span>
+      <span class="rule-section-title">Общение на сервере</span>
+      <span class="rule-chevron">▾</span>
+    </div>
+    <div class="rule-items">
+      <div class="rule-item" style="background: var(--bg2); padding: 1rem 2rem;">
+        <div class="rule-item-body"><p style="font-size:0.8rem; color: var(--muted); font-style: italic;">Правила распространяются на глобальный и локальный текстовый чат, а также на голосовой чат сервера.</p></div>
+      </div>
+      <div class="rule-item">
+        <span class="rule-item-num">4.1</span>
+        <div class="rule-item-body"><p class="rule-item-text">Категорически запрещены оскорбления в сторону других игроков и Администрации.</p><div class="rule-penalty">Мут от 1 до 48 часов / бан на усмотрение Администрации</div></div>
+      </div>
+      <div class="rule-item">
+        <span class="rule-item-num">4.2</span>
+        <div class="rule-item-body"><p class="rule-item-text">Запрещены оскорбления по национальному или расовому признаку.</p><div class="rule-penalty">Мут от 12 часов до перманентного</div></div>
+      </div>
+      <div class="rule-item">
+        <span class="rule-item-num">4.3</span>
+        <div class="rule-item-body"><p class="rule-item-text">Запрещены упоминания родных в унизительной и/или оскорбительной форме.</p><div class="rule-penalty">Мут от 12 часов до перманентного</div></div>
+      </div>
+      <div class="rule-item">
+        <span class="rule-item-num">4.4</span>
+        <div class="rule-item-body"><p class="rule-item-text">Администрация не обязана исполнять желания игроков (выдача ресурсов, доната и прочее).</p><div class="rule-penalty">Мут от 1 до 24 часов</div></div>
+      </div>
+      <div class="rule-item">
+        <span class="rule-item-num">4.5</span>
+        <div class="rule-item-body"><p class="rule-item-text">Запрещён флуд: высказывания без смысловой нагрузки и сообщения, повторяющиеся более трёх раз подряд.</p><div class="rule-penalty">Предупреждение или мут от 15 минут до 12 часов</div></div>
+      </div>
+      <div class="rule-item">
+        <span class="rule-item-num">4.6</span>
+        <div class="rule-item-body"><p class="rule-item-text">Запрещено размещать ссылки в чате (кроме общеизвестных сайтов: google.com, yandex.ru, whiteworld.su и т.п.).</p><div class="rule-penalty">Мут от 30 минут до 12 часов</div></div>
+      </div>
+      <div class="rule-item">
+        <span class="rule-item-num">4.7</span>
+        <div class="rule-item-body"><p class="rule-item-text">Запрещена любого рода реклама: сообщения с призывом подписаться, перейти на сторонний ресурс или сервер.</p><div class="rule-penalty">Мут от 1 до 24 часов / бан на усмотрение Администрации</div></div>
+      </div>
+      <div class="rule-item">
+        <span class="rule-item-num">4.8</span>
+        <div class="rule-item-body"><p class="rule-item-text">Запрещены попытки завладеть чужим аккаунтом.</p><div class="rule-penalty">Мут от 1 до 24 часов</div></div>
+      </div>
+      <div class="rule-item">
+        <span class="rule-item-num">4.9</span>
+        <div class="rule-item-body"><p class="rule-item-text">Запрещено намеренно дезинформировать игроков и распространять ложные сведения об Администрации или сервере.</p><div class="rule-penalty">Мут от 15 минут до 24 часов</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5 -->
+  <div class="rule-section" id="s5">
+    <div class="rule-section-header" onclick="toggleSection(this)">
+      <span class="rule-num">05</span>
+      <span class="rule-section-title">Гриферство</span>
+      <span class="rule-chevron">▾</span>
+    </div>
+    <div class="rule-items">
+      <div class="rule-item">
+        <span class="rule-item-num">5.1</span>
+        <div class="rule-item-body"><p class="rule-item-text">Категорически запрещено гриферство в любом виде: разрушение построек (кроме незапривачённых), ловушки, воровство, блокировка доступа и т.п.</p><div class="rule-penalty">Бан от 2 дней до перманентного</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6 -->
+  <div class="rule-section" id="s6">
+    <div class="rule-section-header" onclick="toggleSection(this)">
+      <span class="rule-num">06</span>
+      <span class="rule-section-title">Игровой мир</span>
+      <span class="rule-chevron">▾</span>
+    </div>
+    <div class="rule-items">
+      <div class="rule-item">
+        <span class="rule-item-num">6.1</span>
+        <div class="rule-item-body"><p class="rule-item-text">Запрещено строительство построек без смысловой нагрузки (символы нецензурного характера и прочее).</p><div class="rule-penalty">Предупреждение; повторно — бан от 1 до 3 дней</div></div>
+      </div>
+      <div class="rule-item">
+        <span class="rule-item-num">6.2</span>
+        <div class="rule-item-body"><p class="rule-item-text">Запрещено засорение карты жидкостями и бессмысленное размещение блоков на поверхности.</p><div class="rule-penalty">Предупреждение; повторно — бан от 1 до 3 дней</div></div>
+      </div>
+      <div class="rule-item">
+        <span class="rule-item-num">6.3</span>
+        <div class="rule-item-body"><p class="rule-item-text">Запрещены постройки и фермы, значительно влияющие на производительность сервера и вызывающие лаги.</p><div class="rule-penalty">Предупреждение и снос; повторно — бан от 1 до 14 дней</div></div>
+      </div>
+      <div class="rule-item">
+        <span class="rule-item-num">6.4</span>
+        <div class="rule-item-body"><p class="rule-item-text">Запрещены постройки с любой национальной или идеологической символикой.</p><div class="rule-penalty">Предупреждение и снос; повторно — бан от 1 до 7 дней</div></div>
+      </div>
+      <div class="rule-item">
+        <span class="rule-item-num">6.5</span>
+        <div class="rule-item-body"><p class="rule-item-text">Запрещено использование читов или любого стороннего ПО, упрощающего игровой процесс.</p><div class="rule-penalty">Бан от 3 дней до перманентного</div></div>
+      </div>
+      <div class="rule-item">
+        <span class="rule-item-num">6.6</span>
+        <div class="rule-item-body"><p class="rule-item-text">Запрещено использование анти-AFK систем с помощью стороннего ПО или других способов.</p><div class="rule-penalty">Бан от 6 часов до 7 дней</div></div>
+      </div>
+      <div class="rule-item">
+        <span class="rule-item-num">6.7</span>
+        <div class="rule-item-body"><p class="rule-item-text">Запрещено намеренное использование багов и недоработок. Об обнаруженном баге необходимо сообщить Администрации — за это может быть вознаграждение.</p><div class="rule-penalty">Бан от 1 часа до 7 дней</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7 -->
+  <div class="rule-section" id="s7">
+    <div class="rule-section-header" onclick="toggleSection(this)">
+      <span class="rule-num">07</span>
+      <span class="rule-section-title">Игровой опыт</span>
+      <span class="rule-chevron">▾</span>
+    </div>
+    <div class="rule-items">
+      <div class="rule-item">
+        <span class="rule-item-num">7.1</span>
+        <div class="rule-item-body"><p class="rule-item-text">Запрещено портить игровой опыт другим людям.</p><div class="rule-penalty">Предупреждение или бан на усмотрение Администрации</div></div>
+      </div>
+      <div class="rule-item">
+        <span class="rule-item-num">7.2</span>
+        <div class="rule-item-body"><p class="rule-item-text">Запрещено негостеприимное поведение в отношении новичков. Любое нарушение правил в отношении игроков с менее чем 10 часами на сервере рассматривается значительно строже.</p></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="rules-footer">
+  <span class="rules-footer-brand">WhiteWorld · Правила сервера</span>
+  <span class="rules-footer-date">Обновлено 22.05.2026</span>
+</div>
+
+<script>
+function toggleSection(header) {
+  const section = header.closest('.rule-section');
+  section.classList.toggle('open');
+}
+// Open section from TOC
+document.querySelectorAll('.toc a').forEach(a => {
+  a.addEventListener('click', e => {
+    const id = a.getAttribute('href').slice(1);
+    const section = document.getElementById(id);
+    if (section && !section.classList.contains('open')) {
+      section.classList.add('open');
+    }
+  });
+});
+</script>
+</body>
+</html>
