@@ -170,7 +170,7 @@
   .hero-grid {
     position: absolute;
     inset: 0;
-    background-image: url('background.png');
+    background-image: url('https://i.ibb.co/yFzksScc/background.png');
     background-size: cover;
     background-position: center;
     pointer-events: none;
@@ -781,12 +781,113 @@
     to { opacity: 1; transform: translateY(0); }
   }
 
+  /* MOBILE MENU */
+  .burger-btn {
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    width: 36px;
+    height: 36px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 8px;
+    transition: background 0.15s;
+    margin-left: auto;
+  }
+  .burger-btn:hover { background: rgba(255,85,255,0.07); }
+  .burger-btn span {
+    display: block;
+    width: 20px;
+    height: 2px;
+    background: var(--text);
+    border-radius: 2px;
+    transition: transform 0.25s, opacity 0.25s;
+    transform-origin: center;
+  }
+  .burger-btn.open span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+  .burger-btn.open span:nth-child(2) { opacity: 0; transform: scaleX(0); }
+  .burger-btn.open span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+
+  .mobile-menu {
+    display: none;
+    position: fixed;
+    top: 60px;
+    left: 0; right: 0;
+    z-index: 99;
+    background: rgba(255,255,255,0.97);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom: 1px solid rgba(255,85,255,0.12);
+    padding: 1rem 1.5rem 1.5rem;
+    transform: translateY(-8px);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 0.22s ease, opacity 0.22s ease;
+  }
+  .mobile-menu.open {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+  .mobile-menu ul {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-bottom: 1rem;
+  }
+  .mobile-menu ul a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 12px;
+    border-radius: 10px;
+    color: var(--text);
+    text-decoration: none;
+    font-size: 0.925rem;
+    font-weight: 400;
+    transition: background 0.15s, color 0.15s;
+  }
+  .mobile-menu ul a svg {
+    width: 17px; height: 17px;
+    opacity: 0.5;
+    flex-shrink: 0;
+    color: var(--accent);
+  }
+  .mobile-menu ul a:hover, .mobile-menu ul a:active {
+    background: rgba(255,85,255,0.06);
+  }
+  .mobile-menu ul a:hover svg { opacity: 1; }
+  .mobile-menu-cta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 13px 20px;
+    background: var(--accent);
+    color: #fff;
+    border-radius: 10px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    text-decoration: none;
+    text-align: center;
+    box-shadow: 0 4px 20px rgba(255,85,255,0.3);
+    transition: opacity 0.15s, transform 0.15s;
+  }
+  .mobile-menu-cta:hover { opacity: 0.9; transform: translateY(-1px); }
+
   @media (max-width: 768px) {
     .nav-links { display: none; }
     .nav-cta { display: none !important; }
     .rank-img { display: none; }
     .shop-cases { display: none; }
-    nav { justify-content: center; }
+    nav { grid-template-columns: 1fr auto; }
+    .burger-btn { display: flex; }
+    .mobile-menu { display: block; }
   }
 
   /* SHOP SECTION */
@@ -806,7 +907,7 @@
     content: '';
     position: absolute;
     inset: 0;
-    background-image: url('background.png');
+    background-image: url('https://i.ibb.co/yFzksScc/background.png');
     background-size: cover;
     background-position: center;
     pointer-events: none;
@@ -1073,7 +1174,49 @@
     </li>
   </ul>
   <a href="#play" class="nav-cta">▶ Играть</a>
+  <button class="burger-btn" id="burgerBtn" aria-label="Меню">
+    <span></span>
+    <span></span>
+    <span></span>
+  </button>
 </nav>
+
+<!-- MOBILE MENU -->
+<div class="mobile-menu" id="mobileMenu">
+  <ul>
+    <li>
+      <a href="#shop" class="mobile-menu-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        Магазин
+      </a>
+    </li>
+    <li>
+      <a href="https://whiteworld.gitbook.io/wiki" class="mobile-menu-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        Вики
+      </a>
+    </li>
+    <li>
+      <a href="#community" class="mobile-menu-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        Соц. сети
+      </a>
+    </li>
+    <li>
+      <a href="rules.html" class="mobile-menu-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+        Правила
+      </a>
+    </li>
+    <li>
+      <a href="#monitoring" class="mobile-menu-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+        Мониторинги
+      </a>
+    </li>
+  </ul>
+  <a href="#play" class="mobile-menu-cta mobile-menu-link">▶ Играть</a>
+</div>
 
 <!-- HERO -->
 <div class="hero" id="hero">
@@ -1146,7 +1289,7 @@
     <div class="feature-card">
       <div class="feature-icon">⚙️</div>
       <div class="feature-title">Новые механики</div>
-      <p class="feature-desc">Могилы, социальный рейтинг, собственные картины и многое другое.</p>
+      <p class="feature-desc">Могилы, валюта желаний, собственные картины и многое другое.</p>
     </div>
     <div class="feature-card">
       <div class="feature-icon">🎤</div>
@@ -1339,6 +1482,22 @@
 </footer>
 
 <script>
+// Mobile menu
+const burgerBtn = document.getElementById('burgerBtn');
+const mobileMenu = document.getElementById('mobileMenu');
+burgerBtn.addEventListener('click', () => {
+  const isOpen = mobileMenu.classList.toggle('open');
+  burgerBtn.classList.toggle('open', isOpen);
+  document.body.style.overflow = isOpen ? 'hidden' : '';
+});
+document.querySelectorAll('.mobile-menu-link').forEach(link => {
+  link.addEventListener('click', () => {
+    mobileMenu.classList.remove('open');
+    burgerBtn.classList.remove('open');
+    document.body.style.overflow = '';
+  });
+});
+
 const hero = document.getElementById('hero');
 const glow = document.getElementById('heroGlow');
 hero.addEventListener('mousemove', e => {
