@@ -177,24 +177,23 @@
     margin: 2.5rem 0 0.9rem 0.4rem;
   }
 
-  /* LINKS */
+  /* LINKS — square tiles (as on the home "Соц. сети" block) */
   .links {
     width: 100%;
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     gap: 12px;
   }
   .link {
     display: flex;
-    align-items: center;
-    gap: 14px;
-    width: 100%;
-    padding: 14px 18px;
+    flex-direction: column;
+    gap: 5px;
+    padding: 1.5rem 1.4rem;
     background: #fff;
     border: 1px solid var(--border);
     border-radius: 16px;
     text-decoration: none;
-    color: var(--text);
+    color: inherit;
     position: relative;
     overflow: hidden;
     transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
@@ -203,11 +202,12 @@
   .link:hover {
     transform: translateY(-3px);
     border-color: rgba(255,85,255,0.3);
-    box-shadow: 0 10px 30px rgba(255,85,255,0.10);
+    box-shadow: 0 8px 28px rgba(255,85,255,0.09);
   }
   .link-icon {
-    width: 44px; height: 44px;
-    border-radius: 12px;
+    width: 56px; height: 56px;
+    margin-bottom: 8px;
+    border-radius: 14px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -215,27 +215,27 @@
     background: rgba(255,85,255,0.06);
     border: 1px solid rgba(255,85,255,0.12);
   }
-  .link-icon svg { width: 24px; height: 24px; }
-  .link-body { flex: 1; text-align: left; min-width: 0; }
+  .link-icon svg { width: 30px; height: 30px; }
+  .link-body { text-align: left; min-width: 0; }
   .link-name {
     font-family: 'Unbounded', sans-serif;
-    font-size: 0.92rem;
+    font-size: 0.88rem;
     font-weight: 600;
     letter-spacing: -0.01em;
     line-height: 1.2;
+    color: var(--text);
   }
   .link-sub {
     font-size: 0.75rem;
     color: var(--muted);
-    line-height: 1.3;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    line-height: 1.4;
+    margin-top: 2px;
   }
   .link-arrow {
-    color: var(--muted2);
-    font-size: 1.1rem;
-    flex-shrink: 0;
+    position: absolute;
+    top: 14px; right: 14px;
+    font-size: 0.85rem;
+    color: var(--muted);
     transition: transform 0.2s, color 0.2s;
   }
   .link:hover .link-arrow { color: var(--accent); transform: translate(2px, -2px); }
