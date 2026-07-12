@@ -1094,6 +1094,53 @@
   @media(max-width:900px){.bento{grid-template-columns:1fr 1fr}.bento .c4,.bento .c3{grid-column:span 2}.bento .c2{grid-column:span 1}}
   @media(max-width:700px){.bento .card-loot{opacity:.35}}
   @media(max-width:560px){.bento{grid-template-columns:1fr}.bento .c2,.bento .c3,.bento .c4{grid-column:span 1}}
+
+  /* NAV SCROLL STATE */
+  nav.scrolled {
+    background: rgba(255,255,255,0.92);
+    box-shadow: 0 6px 30px rgba(255,85,255,0.07);
+    border-bottom-color: rgba(255,85,255,0.16);
+  }
+  .nav-links a.active {
+    color: var(--text);
+    background: rgba(255,85,255,0.08);
+  }
+  .nav-links a.active svg { opacity: 1; }
+
+  /* SCROLL REVEAL */
+  .reveal {
+    opacity: 0;
+    transform: translateY(26px);
+    transition: opacity 0.7s cubic-bezier(.22,.61,.36,1), transform 0.7s cubic-bezier(.22,.61,.36,1);
+    will-change: opacity, transform;
+  }
+  .reveal.in { opacity: 1; transform: none; }
+
+  /* FAQ height animated via JS scrollHeight */
+  .faq-a { max-height: 0; }
+
+  /* FOCUS STATES */
+  a:focus-visible,
+  button:focus-visible,
+  .server-address:focus-visible,
+  .faq-q:focus-visible,
+  .shop-case:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 10px;
+  }
+
+  /* REDUCED MOTION */
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
+    *, *::before, *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+    }
+    .hero-glow { display: none; }
+  }
 </style>
 </head>
 <body>
@@ -1481,12 +1528,102 @@ function copyAddress(el) {
   fb.classList.add('show');
   setTimeout(() => fb.classList.remove('show'), 1800);
 }
+
+function setFaqHeight(item) {
+  const a = item.querySelector('.faq-a');
+  if (!a) return;
+  a.style.maxHeight = item.classList.contains('open') ? a.scrollHeight + 'px' : '0';
+}
 function toggleFaq(el) {
   const item = el.closest('.faq-item');
   const isOpen = item.classList.contains('open');
-  document.querySelectorAll('.faq-item.open').forEach(i => i.classList.remove('open'));
-  if (!isOpen) item.classList.add('open');
+  document.querySelectorAll('.faq-item.open').forEach(i => {
+    i.classList.remove('open');
+    setFaqHeight(i);
+  });
+  if (!isOpen) {
+    item.classList.add('open');
+    setFaqHeight(item);
+  }
 }
+
+// Make server address + FAQ questions keyboard-accessible
+(function () {
+  const addr = document.querySelector('.server-address');
+  if (addr) {
+    addr.setAttribute('tabindex', '0');
+    addr.setAttribute('role', 'button');
+    addr.setAttribute('aria-label', 'Скопировать адрес сервера');
+    addr.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); copyAddress(addr); }
+    });
+  }
+  document.querySelectorAll('.faq-q').forEach(q => {
+    q.setAttribute('tabindex', '0');
+    q.setAttribute('role', 'button');
+    q.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleFaq(q); }
+    });
+  });
+})();
+
+// Nav: solid state on scroll + scrollspy
+(function () {
+  const nav = document.querySelector('nav');
+  const spyLinks = [...document.querySelectorAll('.nav-links a[href^="#"]')];
+  const sections = spyLinks
+    .map(a => document.querySelector(a.getAttribute('href')))
+    .filter(Boolean);
+
+  function onScroll() {
+    nav.classList.toggle('scrolled', window.scrollY > 20);
+    const y = window.scrollY + 120;
+    let currentId = null;
+    for (const s of sections) {
+      if (s.offsetTop <= y) currentId = '#' + s.id;
+    }
+    spyLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === currentId));
+  }
+  onScroll();
+  window.addEventListener('scroll', onScroll, { passive: true });
+})();
+
+// Scroll reveal with stagger
+(function () {
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const selectors = [
+    '#features .section-tag', '#features .section-title', '#features .section-desc',
+    '.bento .card',
+    '.monitoring-intro', '.monitoring-card',
+    '.faq-col .section-tag', '.faq-col .section-title', '.faq-item',
+    '.social-sidebar > *',
+    '.cta-box > *'
+  ];
+  const els = [...document.querySelectorAll(selectors.join(','))];
+  if (prefersReduced || !('IntersectionObserver' in window)) return;
+
+  els.forEach(el => el.classList.add('reveal'));
+
+  // Stagger siblings that share a parent
+  const seen = new Map();
+  els.forEach(el => {
+    const p = el.parentElement;
+    const i = (seen.get(p) || 0);
+    seen.set(p, i + 1);
+    el.style.transitionDelay = Math.min(i * 70, 350) + 'ms';
+  });
+
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('in');
+        io.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' });
+
+  els.forEach(el => io.observe(el));
+})();
 </script>
 </body>
 </html>

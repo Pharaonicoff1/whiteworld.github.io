@@ -324,6 +324,40 @@
     content: '←';
   }
 
+  /* NAV SCROLL STATE */
+  nav.scrolled {
+    background: rgba(255,255,255,0.92);
+    box-shadow: 0 6px 30px rgba(255,85,255,0.07);
+    border-bottom-color: var(--border2);
+  }
+
+  /* SCROLL REVEAL */
+  .reveal {
+    opacity: 0;
+    transform: translateY(22px);
+    transition: opacity 0.6s cubic-bezier(.22,.61,.36,1), transform 0.6s cubic-bezier(.22,.61,.36,1);
+    will-change: opacity, transform;
+  }
+  .reveal.in { opacity: 1; transform: none; }
+
+  /* FOCUS STATES */
+  a:focus-visible,
+  .rule-section-header:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 10px;
+  }
+
+  /* REDUCED MOTION */
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
+    *, *::before, *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+    }
+  }
+
   @media (max-width: 640px) {
     .rule-item { flex-direction: column; gap: 0.4rem; }
     .toc { grid-template-columns: 1fr 1fr; }
@@ -606,7 +640,8 @@
 <script>
 function toggleSection(header) {
   const section = header.closest('.rule-section');
-  section.classList.toggle('open');
+  const open = section.classList.toggle('open');
+  header.setAttribute('aria-expanded', open ? 'true' : 'false');
 }
 // Open section from TOC
 document.querySelectorAll('.toc a').forEach(a => {
@@ -614,10 +649,47 @@ document.querySelectorAll('.toc a').forEach(a => {
     const id = a.getAttribute('href').slice(1);
     const section = document.getElementById(id);
     if (section && !section.classList.contains('open')) {
+      const header = section.querySelector('.rule-section-header');
       section.classList.add('open');
+      if (header) header.setAttribute('aria-expanded', 'true');
     }
   });
 });
+
+// Keyboard access for collapsible headers
+document.querySelectorAll('.rule-section-header').forEach(h => {
+  h.setAttribute('tabindex', '0');
+  h.setAttribute('role', 'button');
+  h.setAttribute('aria-expanded', h.closest('.rule-section').classList.contains('open') ? 'true' : 'false');
+  h.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSection(h); }
+  });
+});
+
+// Nav solid state on scroll
+(function () {
+  const nav = document.querySelector('nav');
+  const onScroll = () => nav.classList.toggle('scrolled', window.scrollY > 20);
+  onScroll();
+  window.addEventListener('scroll', onScroll, { passive: true });
+})();
+
+// Scroll reveal
+(function () {
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const els = [...document.querySelectorAll('.rule-section')];
+  if (prefersReduced || !('IntersectionObserver' in window)) return;
+  els.forEach(el => el.classList.add('reveal'));
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('in');
+        io.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.08, rootMargin: '0px 0px -6% 0px' });
+  els.forEach(el => io.observe(el));
+})();
 </script>
 </body>
 </html>
