@@ -1140,6 +1140,270 @@
       transition-duration: 0.001ms !important;
     }
     .hero-glow { display: none; }
+    .marquee-track { animation: none !important; }
+    .stat-num { opacity: 1 !important; }
+  }
+
+  /* ============ TREND REFRESH ============ */
+  :root { --ink: #150b1c; }
+
+  /* film grain */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 9998;
+    pointer-events: none;
+    opacity: 0.04;
+    mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* animated gradient headline word */
+  .hero h1 .grad {
+    background: linear-gradient(100deg, #ff5bff 0%, #b14bff 38%, #ff77e9 70%, #fd23fa 100%);
+    background-size: 220% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: gradShift 7s ease infinite;
+  }
+  @keyframes gradShift {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+  }
+
+  /* live status pill */
+  .hero-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 16px 7px 13px;
+    background: #fff;
+    border: 1px solid var(--border2);
+    border-radius: 100px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--text);
+    letter-spacing: 0.01em;
+    margin-bottom: 1.8rem;
+    box-shadow: 0 4px 20px rgba(255,85,255,0.06);
+    animation: fadeUp 0.6s ease both;
+  }
+  .hero-status .live {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #16c65a;
+    box-shadow: 0 0 0 0 rgba(22,198,90,0.5);
+    animation: livePulse 2s ease-in-out infinite;
+    flex-shrink: 0;
+  }
+  .hero-status .ver { color: var(--muted); }
+  @keyframes livePulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(22,198,90,0.45); }
+    50% { box-shadow: 0 0 0 6px rgba(22,198,90,0); }
+  }
+
+  /* hero stat chips */
+  .hero-stats {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 2.25rem;
+    animation: fadeUp 0.6s ease 0.35s both;
+  }
+  .hero-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 15px;
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: 11px;
+    font-size: 0.82rem;
+    color: var(--text);
+    transition: transform 0.2s, border-color 0.2s, background 0.2s;
+  }
+  .hero-chip:hover { transform: translateY(-2px); border-color: rgba(255,85,255,0.4); background: #fff; }
+  .hero-chip svg { width: 15px; height: 15px; color: var(--accent); flex-shrink: 0; }
+  .hero-chip b { color: var(--accent); font-weight: 700; }
+
+  /* floating sticker */
+  .hero-sticker {
+    position: absolute;
+    top: 20%;
+    right: 12%;
+    z-index: 4;
+    font-family: 'Unbounded', sans-serif;
+    font-weight: 700;
+    font-size: 0.78rem;
+    letter-spacing: -0.01em;
+    color: #fff;
+    background: var(--accent);
+    padding: 9px 15px;
+    border-radius: 12px;
+    transform: rotate(-9deg);
+    box-shadow: 0 10px 28px rgba(255,85,255,0.4);
+    animation: stickerFloat 5s ease-in-out infinite;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  .hero-sticker::before {
+    content: '';
+    position: absolute;
+    left: 22px; bottom: -7px;
+    border-left: 8px solid transparent;
+    border-right: 8px solid transparent;
+    border-top: 8px solid var(--accent);
+  }
+  .hero-sticker.left { right: auto; left: 11%; top: 30%; transform: rotate(7deg); animation-delay: 1s; }
+  @keyframes stickerFloat {
+    0%, 100% { transform: rotate(-9deg) translateY(0); }
+    50% { transform: rotate(-6deg) translateY(-10px); }
+  }
+  @media (max-width: 980px) { .hero-sticker { display: none; } }
+
+  /* button shine sweep */
+  .btn-primary { position: relative; overflow: hidden; }
+  .btn-primary > * { position: relative; z-index: 1; }
+  .btn-primary::after {
+    content: '';
+    position: absolute;
+    top: 0; left: -130%;
+    width: 55%; height: 100%;
+    background: linear-gradient(120deg, transparent, rgba(255,255,255,0.55), transparent);
+    transform: skewX(-20deg);
+    z-index: 0;
+  }
+  .btn-primary:hover::after { animation: sweep 0.85s ease; }
+  @keyframes sweep { to { left: 140%; } }
+
+  /* MARQUEE */
+  .marquee {
+    overflow: hidden;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    background: var(--bg2);
+    padding: 15px 0;
+    position: relative;
+    display: flex;
+  }
+  .marquee::before, .marquee::after {
+    content: '';
+    position: absolute;
+    top: 0; bottom: 0;
+    width: 100px;
+    z-index: 2;
+    pointer-events: none;
+  }
+  .marquee::before { left: 0; background: linear-gradient(90deg, var(--bg2), transparent); }
+  .marquee::after { right: 0; background: linear-gradient(270deg, var(--bg2), transparent); }
+  .marquee-track {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    white-space: nowrap;
+    animation: marq 32s linear infinite;
+  }
+  .marquee:hover .marquee-track { animation-play-state: paused; }
+  .marquee-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 1.75rem;
+    padding: 0 1.75rem;
+    font-family: 'Unbounded', sans-serif;
+    font-weight: 600;
+    font-size: clamp(0.95rem, 2vw, 1.15rem);
+    letter-spacing: -0.01em;
+    color: var(--text);
+  }
+  .marquee-item .d {
+    width: 9px; height: 9px;
+    background: var(--accent);
+    border-radius: 2px;
+    transform: rotate(45deg);
+    flex-shrink: 0;
+    box-shadow: 0 0 12px rgba(255,85,255,0.4);
+  }
+  @keyframes marq { to { transform: translateX(-50%); } }
+
+  /* STATS BAND */
+  .stats-band { max-width: 1100px; margin: 5rem auto 0; padding: 0 2rem; }
+  .stats-inner {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background: var(--border2);
+    border: 1px solid var(--border2);
+    border-radius: 22px;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(255,85,255,0.06);
+  }
+  .stat {
+    background: #fff;
+    padding: 2.25rem 1.5rem;
+    text-align: center;
+    position: relative;
+    transition: background 0.25s;
+  }
+  .stat:hover { background: var(--bg2); }
+  .stat-num {
+    font-family: 'Unbounded', sans-serif;
+    font-weight: 800;
+    font-size: clamp(1.9rem, 4.2vw, 2.7rem);
+    letter-spacing: -0.04em;
+    line-height: 1;
+    color: var(--text);
+  }
+  .stat-num span { color: var(--accent); }
+  .stat-label {
+    margin-top: 0.65rem;
+    font-size: 0.8rem;
+    color: var(--muted);
+    letter-spacing: 0.01em;
+  }
+  @media (max-width: 700px) {
+    .stats-inner { grid-template-columns: 1fr 1fr; }
+    .stats-band { margin-top: 3.5rem; }
+  }
+
+  /* FEATURE CARD ACCENTS */
+  .bento .card { transform-style: preserve-3d; }
+  .bento .card::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent), rgba(255,85,255,0.1));
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.35s cubic-bezier(.22,.61,.36,1);
+  }
+  .bento .card:hover::after { transform: scaleX(1); }
+  .bento .num {
+    font-size: 2.6rem !important;
+    font-weight: 800 !important;
+    opacity: 0.08;
+    top: 8px !important;
+    right: 18px !important;
+    letter-spacing: -0.04em;
+    transition: opacity 0.3s;
+  }
+  .bento .card:hover .num { opacity: 0.16; }
+  .bento .ic { transition: transform 0.3s cubic-bezier(.34,1.56,.64,1), background 0.3s; }
+  .bento .card:hover .ic { transform: rotate(-8deg) scale(1.08); background: rgba(255,85,255,0.12); }
+
+  /* section titles: allow a marker underline accent */
+  .title-mark { position: relative; display: inline-block; }
+  .title-mark::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; bottom: 0.08em;
+    height: 0.32em;
+    background: rgba(255,85,255,0.18);
+    z-index: -1;
+    border-radius: 2px;
   }
 </style>
 </head>
@@ -1233,18 +1497,22 @@
   <div class="hero-grid"></div>
   <div class="hero-glow" id="heroGlow"></div>
 
+  <div class="hero-sticker">0 модов 🧩</div>
+  <div class="hero-sticker left">без лагов ⚡</div>
+
   <img src="https://i.ibb.co/xtL8BKSw/server-icon.png" class="hero-logo" alt="WhiteWorld logo">
 
-  <div class="hero-badge">
-    <div class="badge-dot"></div>
-    Java Edition 1.21.3–1.21.11
+  <div class="hero-status">
+    <span class="live"></span>
+    Сервер онлайн <span class="ver">· 24/7</span>
   </div>
 
-  <h1>Добро пожаловать<br>на <span>WhiteWorld</span></h1>
-  <p class="hero-sub">Забудь про скучное выживание.<br>WhiteWorld — это обновлённая генерация миров, новые механики без модов и классные моменты.</p>
+  <h1>Не просто выживание —<br><span class="grad">WhiteWorld</span></h1>
+  <p class="hero-sub">Обновлённая генерация миров, новые механики без единого мода и моменты, ради которых хочется зайти ещё раз.</p>
 
   <div class="hero-buttons">
-    <a href="#features" class="btn-secondary">Узнать больше</a>
+    <a href="#play" class="btn-primary"><span>▶ Играть</span></a>
+    <a href="#features" class="btn-secondary">Что внутри?</a>
   </div>
 
   <div class="server-address" onclick="copyAddress(this)">
@@ -1260,17 +1528,58 @@
     </div>
     <div class="copy-feedback">Скопировано!</div>
   </div>
-  
-  <div class="hero-wipe-badge">
-    Был вайп · <strong>06.06.2026</strong>
+
+  <div class="hero-stats">
+    <div class="hero-chip">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/></svg>
+      Java <b>1.21.3–1.21.11</b>
+    </div>
+    <div class="hero-chip">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M13 2 3 14h7l-1 8 10-12h-7z"/></svg>
+      <b>99.9%</b> аптайм
+    </div>
+    <div class="hero-chip">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 2v6h-6M3 12a9 9 0 0 1 15-6.7L21 8M3 22v-6h6M21 12a9 9 0 0 1-15 6.7L3 16"/></svg>
+      Вайп <b>06.06.2026</b>
+    </div>
   </div>
-  
+
+</div>
+
+<!-- MARQUEE -->
+<div class="marquee" aria-hidden="true">
+  <div class="marquee-track">
+    <span class="marquee-item"><i class="d"></i> Кастомная генерация <i class="d"></i> Голосовой чат <i class="d"></i> Уникальные боссы <i class="d"></i> Своя валюта <i class="d"></i> Могилы <i class="d"></i> Социальный рейтинг <i class="d"></i> Без модов <i class="d"></i> Достижения </span>
+    <span class="marquee-item"><i class="d"></i> Кастомная генерация <i class="d"></i> Голосовой чат <i class="d"></i> Уникальные боссы <i class="d"></i> Своя валюта <i class="d"></i> Могилы <i class="d"></i> Социальный рейтинг <i class="d"></i> Без модов <i class="d"></i> Достижения </span>
+  </div>
+</div>
+
+<!-- STATS -->
+<div class="stats-band">
+  <div class="stats-inner">
+    <div class="stat">
+      <div class="stat-num" data-count="99.9" data-suffix="%">0</div>
+      <div class="stat-label">Аптайм сервера</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num" data-count="8" data-prefix="">0</div>
+      <div class="stat-label">Уникальных механик</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num"><span>0</span> модов</div>
+      <div class="stat-label">Всё на ванильном клиенте</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">24<span>/7</span></div>
+      <div class="stat-label">Онлайн без выходных</div>
+    </div>
+  </div>
 </div>
 
 <!-- FEATURES -->
 <section id="features">
   <div class="section-tag">Возможности</div>
-  <div class="section-title">Всё, что нужно<br>для идеальной игры</div>
+  <div class="section-title">Всё, что нужно для<br><span class="title-mark">идеальной игры</span></div>
   <p class="section-desc">6 причин, по которым WhiteWorld — это уже необычный сервер.</p>
 
   <div class="bento">
@@ -1623,6 +1932,54 @@ function toggleFaq(el) {
   }, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' });
 
   els.forEach(el => io.observe(el));
+})();
+
+// Animated stat counters
+(function () {
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const nums = [...document.querySelectorAll('.stat-num[data-count]')];
+  if (!nums.length) return;
+
+  function run(el) {
+    const target = parseFloat(el.dataset.count);
+    const suffix = el.dataset.suffix || '';
+    const prefix = el.dataset.prefix || '';
+    const decimals = (el.dataset.count.split('.')[1] || '').length;
+    if (prefersReduced || !('requestAnimationFrame' in window)) {
+      el.textContent = prefix + target.toFixed(decimals) + suffix;
+      return;
+    }
+    const dur = 1400;
+    const start = performance.now();
+    function tick(now) {
+      const p = Math.min((now - start) / dur, 1);
+      const eased = 1 - Math.pow(1 - p, 3);
+      el.textContent = prefix + (target * eased).toFixed(decimals) + suffix;
+      if (p < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  if (!('IntersectionObserver' in window)) { nums.forEach(run); return; }
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) { run(e.target); io.unobserve(e.target); } });
+  }, { threshold: 0.5 });
+  nums.forEach(n => io.observe(n));
+})();
+
+// Subtle 3D tilt on feature cards
+(function () {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (window.matchMedia('(hover: none)').matches) return;
+  document.querySelectorAll('.bento .card').forEach(card => {
+    card.addEventListener('mousemove', e => {
+      const r = card.getBoundingClientRect();
+      const px = (e.clientX - r.left) / r.width - 0.5;
+      const py = (e.clientY - r.top) / r.height - 0.5;
+      card.style.transform = `perspective(700px) rotateX(${(-py * 5).toFixed(2)}deg) rotateY(${(px * 5).toFixed(2)}deg) translateY(-4px)`;
+    });
+    card.addEventListener('mouseleave', () => { card.style.transform = ''; });
+  });
 })();
 </script>
 </body>
