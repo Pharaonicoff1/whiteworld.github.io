@@ -11,6 +11,19 @@ header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
 header('X-Frame-Options: DENY');
 header('Strict-Transport-Security: max-age=63072000; includeSubDomains');
 header("Content-Security-Policy: default-src 'self'; img-src 'self' data: blob: https://textures.minecraft.net; script-src 'self' https://challenges.cloudflare.com; style-src 'self'; font-src 'self'; connect-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'none'; form-action 'none'");
+
+/**
+ * Дописывает к адресу статики метку времени изменения файла.
+ *
+ * Перед сайтом стоит CDN, а у игроков — кэш браузера: без этого после
+ * обновления css/js люди ещё сутками получают старую версию. Метка меняется
+ * сама при любой правке файла, вручную ничего бампать не нужно.
+ */
+function asset(string $path): string
+{
+    $file = __DIR__ . $path;
+    return $path . '?v=' . (is_file($file) ? filemtime($file) : time());
+}
 ?>
 <!DOCTYPE html>
 <html lang="ru">
@@ -32,8 +45,8 @@ header("Content-Security-Policy: default-src 'self'; img-src 'self' data: blob: 
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://whiteworld.su/og-image.png">
-<link rel="stylesheet" href="/assets/fonts.css">
-<link rel="stylesheet" href="/assets/skin.css">
+<link rel="stylesheet" href="<?= asset('/assets/fonts.css') ?>">
+<link rel="stylesheet" href="<?= asset('/assets/skin.css') ?>">
 </head>
 <body>
 
@@ -157,8 +170,8 @@ header("Content-Security-Policy: default-src 'self'; img-src 'self' data: blob: 
 
 <!-- skin.js идёт ПЕРВЫМ: defer-скрипты выполняются по порядку, и иначе
      логика страницы ждала бы загрузки 466-килобайтного бандла превью. -->
-<script src="/assets/skin.js" defer></script>
-<script src="/assets/vendor/skinview3d.bundle.js" defer></script>
+<script src="<?= asset('/assets/skin.js') ?>" defer></script>
+<script src="<?= asset('/assets/vendor/skinview3d.bundle.js') ?>" defer></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit" async defer></script>
 </body>
 </html>

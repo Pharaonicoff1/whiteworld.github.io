@@ -37,7 +37,7 @@ async function run(browser, label, slowBundleMs) {
     route.fulfill({ status: 200, contentType: 'text/javascript', body: MOCK }));
 
   // притормаживаем тяжёлый бандл, чтобы skin.js выполнился позже Turnstile
-  await page.route('**/skinview3d.bundle.js', async (route) => {
+  await page.route('**/skinview3d.bundle.js*', async (route) => {
     await new Promise((r) => setTimeout(r, slowBundleMs));
     route.continue();
   });
