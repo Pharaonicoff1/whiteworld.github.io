@@ -1,0 +1,39 @@
+<?php
+/**
+ * Образец конфигурации. Скопировать в api/config.php (не коммитится, см.
+ * .gitignore) и заполнить реальными значениями.
+ *
+ * Этот файл специально возвращает PHP-массив, а не текстовый .env: даже
+ * если .htaccess вдруг не сработает (например, хостинг игнорирует его),
+ * прямой запрос к config.php просто ВЫПОЛНИТСЯ как PHP-скрипт и ничего не
+ * выведет — секреты не утекут как plain text. .htaccess — вторая линия
+ * защиты, а не единственная.
+ */
+
+return [
+    // Ключ MineSkin — https://account.mineskin.org/keys
+    'mineskin_api_key' => '',
+
+    // Секретный ключ виджета Cloudflare Turnstile (site key лежит в skin.php).
+    // Без него сервис отклоняет все запросы — это намеренно: открытый
+    // эндпоинт без антибота хуже, чем временно неработающий.
+    'turnstile_secret_key' => '',
+
+    // Соль для хеширования IP в логах. Сгенерировать можно так:
+    //   php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
+    'log_salt' => '',
+
+    // Домен, с которого разрешены запросы
+    'allowed_origin' => 'https://whiteworld.su',
+    'expected_hostname' => 'whiteworld.su',
+
+    // Куда писать limits.json и skin.log. По умолчанию — соседняя папка
+    // private/, защищённая .htaccess. Если панель позволяет выбрать папку
+    // ВЫШЕ веб-корня через File Manager — лучше указать путь туда.
+    'private_dir' => __DIR__ . '/private',
+
+    // Лимиты
+    'rate_per_ip' => 5,
+    'rate_per_ip_day' => 20,
+    'rate_global_hour' => 60,
+];
