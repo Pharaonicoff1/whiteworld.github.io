@@ -1,7 +1,11 @@
 # whiteworld-web
 
 Сайт Minecraft-сервера WhiteWorld — статические страницы плюс небольшой сервис
-генерации скинов.
+генерации скинов. Хостинг — тариф у провайдера под панелью **ISPmanager 6**,
+без SSH и без поддержки Node.js-приложений, поэтому сервис написан на **PHP**
+(без Composer и внешних зависимостей — их всё равно негде ставить без
+терминала) и работает как обычный PHP-скрипт под управлением уже имеющегося
+на хостинге веб-сервера.
 
 | Страница | Файл |
 |---|---|
@@ -9,7 +13,7 @@
 | Правила | `rules.html` |
 | Голосовой чат | `voice.html` |
 | Ссылки | `links.html` |
-| **Загрузка скина** | `skin.html` → отдаётся по `/skin` |
+| **Загрузка скина** | `skin.php` → отдаётся по `/skin` |
 | 404 | `404.html` |
 
 ---
@@ -20,199 +24,221 @@
 и возвращает готовую команду `/skin url "<ссылка>" <variant>` для SkinsRestorer.
 
 ```
-браузер → nginx → 127.0.0.1:8787 (whiteworld-skin) → api.mineskin.org
+браузер → api/skin-upload.php (PHP-FPM хостинга) → api.mineskin.org
 ```
 
-Ключ MineSkin живёт только в `/etc/whiteworld/skin.env` и в браузер не попадает.
-Загруженные файлы нигде не сохраняются — идут транзитом.
+Ключ MineSkin живёт только в `api/config.php` (не в git) и в браузер не
+попадает. Загруженный файл не сохраняется как отдельная сущность сайта:
+PHP сам кладёт его во временный файл до вызова нашего кода (это неизбежное
+свойство обработки загрузок в PHP на shared-хостинге), мы читаем байты и
+сразу же удаляем временный файл — раньше, чем начинается любая другая
+обработка.
 
 ### Состав
 
 ```
-server/
-  src/index.mjs      HTTP-сервер (node:http, слушает только 127.0.0.1)
-  src/pipeline.mjs   конвейер из 9 шагов
-  src/png.mjs        валидация и санитизация PNG, без зависимостей
-  src/mineskin.mjs   очередь MineSkin, опрос, проверка ответа
-  src/limits.mjs     лимиты по IP и глобальный, файловое хранилище
-  src/turnstile.mjs  проверка антибот-токена
-  src/log.mjs        JSON-логи с хешированием IP
-  test/              45 тестов (node --test)
+api/
+  skin-upload.php        точка входа (тонкая HTTP-обвязка над Pipeline)
+  config.php              создаётся из config.php.example, НЕ в git
+  config.php.example       образец конфигурации
+  lib/
+    Pipeline.php            конвейер из 9 шагов, тестируемый (verifyFn/generateFn инъекция)
+    Png.php                 валидация и санитизация PNG, без зависимостей
+    Mineskin.php            очередь MineSkin, опрос, проверка ответа
+    Turnstile.php           проверка антибот-токена
+    RateLimiter.php         лимиты (IP/сутки/глобально), файл + flock()
+    Logger.php              JSON-логи с хешированием IP
+    Http.php                обёртка над curl
+  private/
+    .htaccess               запрет любого доступа по HTTP
+    limits.json, skin.log   создаются автоматически при первом запросе
 
 assets/
   skin.css, skin.js            стили и логика страницы (внешние — из-за CSP)
   vendor/skinview3d.bundle.js  3D-превью, локально
   fonts/, fonts.css            Unbounded и Onest, самохостинг
 
-deploy/
-  nginx-whiteworld.conf        фрагмент конфига nginx
-  whiteworld-skin.service      systemd-юнит
-  logrotate-whiteworld-skin    ротация логов
-  skin.env.example             образец файла с секретами
+tests/
+  run.php                      свой мини-раннер (Composer/PHPUnit негде ставить)
+  *Test.php                    53 теста
+
+.htaccess                      красивый URL /skin -> skin.php
 ```
 
-Единственная прод-зависимость — `busboy` (плюс транзитивно `streamsearch`).
-Обе на чистом JS, без нативного кода и install-скриптов.
+Зависимостей — ноль. Всё, что нужно (`curl`, `hash`, `crc32`, `pack/unpack`,
+`flock`), есть в стандартной поставке PHP.
 
 ---
 
-## Установка
+## Установка на ISPmanager
 
-### 1. Пользователь и каталоги
+Доступа по SSH нет — всё делается через **FTP** или встроенный **File
+Manager** панели и через настройки сайта в веб-интерфейсе.
 
-```bash
-sudo useradd --system --no-create-home --shell /usr/sbin/nologin whiteworld-skin
-sudo install -d -m 750 -o whiteworld-skin -g whiteworld-skin /var/lib/whiteworld-skin
-sudo install -d -m 750 -o whiteworld-skin -g whiteworld-skin /var/log/whiteworld-skin
-```
+### 1. Загрузить файлы
 
-### 2. Код сервиса
+Через FTP-клиент (данные — в разделе панели «FTP-доступ» / «Пользователи
+FTP») или через File Manager ISPmanager загрузить в корень сайта
+(`WWW-домены` → `whiteworld.su` → там, где сейчас лежит `index.html`):
 
-```bash
-sudo install -d -m 755 /opt/whiteworld-skin
-sudo cp -r server/src server/package.json server/package-lock.json /opt/whiteworld-skin/
-cd /opt/whiteworld-skin
-sudo npm ci --omit=dev --ignore-scripts
-sudo chown -R root:root /opt/whiteworld-skin   # сервису код нужен только на чтение
-```
+- всё содержимое репозитория **кроме** `api/config.php` (его вообще нет
+  в репозитории) и файлов, перечисленных в `.gitignore`.
 
-### 3. Секреты
+### 2. Версия PHP и лимиты
 
-```bash
-sudo install -d -m 750 -o root -g root /etc/whiteworld
-sudo cp deploy/skin.env.example /etc/whiteworld/skin.env
-sudo chmod 600 /etc/whiteworld/skin.env
-sudo nano /etc/whiteworld/skin.env
-```
+В ISPmanager: `WWW-домены` → выбрать `whiteworld.su` → вкладка **PHP**
+(или похожая, зависит от версии панели):
 
+- версия PHP — любая **7.4 и новее** (лучше 8.x, если есть в списке);
+- если панель позволяет переопределять `php.ini` — выставить:
+  - `upload_max_filesize = 2M`
+  - `post_max_size = 3M`
+  - `max_execution_time = 30` (генерация скина может занимать до ~25 секунд —
+    если тут будет меньше, запрос будет обрываться платформой раньше, чем
+    сервис успеет ответить)
+
+Если панель не даёт менять эти значения — сервис всё равно работает на
+общесерверных лимитах, но узнать их заранее нельзя; при проблемах см.
+раздел «Возможные проблемы» ниже.
+
+### 3. Конфигурация с секретами
+
+Через File Manager скопировать `api/config.php.example` в `api/config.php`
+(тот же каталог, новое имя) и открыть его на редактирование прямо в панели.
 Заполнить:
 
-- `MINESKIN_API_KEY` — с <https://account.mineskin.org/keys>
-- `TURNSTILE_SECRET_KEY` — секретный ключ виджета Turnstile
-- `LOG_SALT` — `openssl rand -hex 32`
+- `mineskin_api_key` — с <https://account.mineskin.org/keys>
+- `turnstile_secret_key` — секретный ключ Turnstile (см. следующий пункт)
+- `log_salt` — любая случайная строка, например результат
+  `php -r "echo bin2hex(random_bytes(32));"` (можно выполнить на любом
+  компьютере с PHP, не обязательно на хостинге)
+
+`api/config.php` специально возвращает PHP-массив, а не текстовый `.env`:
+даже если `.htaccess` на этом тарифе почему-то не действует, прямой запрос
+к `.php`-файлу просто выполнится и ничего не выведет — секреты не утекут
+как обычный текст.
 
 ### 4. Turnstile
 
-1. Cloudflare → **Turnstile** → **Add widget**, домен `whiteworld.su`, режим **Invisible**.
-2. **Secret key** → в `/etc/whiteworld/skin.env`.
-3. **Site key** → в `skin.html` вместо плейсхолдера:
+1. На [dash.cloudflare.com](https://dash.cloudflare.com) открыть раздел
+   **Turnstile** (это аккаунтовый раздел, не привязанный к конкретному
+   домену в DNS-зоне — если не видно в меню сайта, вернуться на главный
+   экран аккаунта).
+2. **Add widget**, домен `whiteworld.su`, режим **Invisible**.
+3. **Secret key** → в `api/config.php`, поле `turnstile_secret_key`.
+4. **Site key** → в `skin.php`, заменить плейсхолдер:
 
-```bash
-sed -i 's/TURNSTILE_SITE_KEY/0x4AAAAAAA.../' skin.html
-```
+   ```
+   найти: data-sitekey="TURNSTILE_SITE_KEY"
+   заменить на: data-sitekey="0x4AAAAAAA..."
+   ```
 
-Site key публичный, его наличие в HTML — нормально. Secret key в репозиторий не попадает.
+   Отредактировать можно прямо в File Manager. Site key публичный — его
+   наличие в HTML нормально. Secret key в репозиторий не попадает.
 
-### 5. systemd
+### 5. Проверка
 
-```bash
-sudo cp deploy/whiteworld-skin.service /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable --now whiteworld-skin
-systemctl status whiteworld-skin
-```
+Открыть `https://whiteworld.su/skin` в браузере.
 
-### 6. nginx
-
-Две строки из шапки `deploy/nginx-whiteworld.conf` — в контекст `http {}`,
-остальное влить в server-блок сайта. Затем:
-
-```bash
-sudo nginx -t && sudo systemctl reload nginx
-```
-
-### 7. Логи
-
-```bash
-sudo cp deploy/logrotate-whiteworld-skin /etc/logrotate.d/whiteworld-skin
-```
-
-### 8. Фаервол
-
-Порт `8787` наружу **не открывается** — сервис слушает только `127.0.0.1`.
-Ничего добавлять в UFW не нужно; наоборот, стоит убедиться, что порт закрыт.
+- Открылось, форма работает — всё хорошо.
+- **404** — на этом тарифе `.htaccess`/`mod_rewrite` не поддерживается.
+  Тогда самое простое: в `index.html` найти две ссылки `href="/skin"`
+  и заменить на `href="/skin.php"`. Страница по прямому имени файла
+  будет работать в любом случае.
 
 ---
 
-## Проверка после установки
+## Проверка (без SSH — только curl/браузер к живому домену)
 
 ```bash
-# сервис жив
-systemctl status whiteworld-skin
-
-# порт снаружи не виден (запускать с ДРУГОЙ машины)
-nmap -Pn -p 8787 whiteworld.su          # ожидаем closed/filtered
-
-# запрос без Origin
-curl -s -o /dev/null -w '%{http_code}\n' -X POST https://whiteworld.su/api/skin-upload
+# запрос без Origin -> 403
+curl -s -o /dev/null -w '%{http_code}\n' -X POST https://whiteworld.su/api/skin-upload.php
 # ожидаем 403
 
-# запрос с Origin, но без токена Turnstile
-curl -s -X POST https://whiteworld.su/api/skin-upload \
+# запрос с Origin, но без токена Turnstile -> captcha_failed
+curl -s -X POST https://whiteworld.su/api/skin-upload.php \
      -H 'Origin: https://whiteworld.su' -F file=@skin.png
 # ожидаем {"ok":false,"error":"captcha_failed"}
 
-# файл 50 МБ обрывается на nginx, до сервиса не доходит
-head -c 50000000 /dev/urandom > /tmp/big.png
-curl -s -o /dev/null -w '%{http_code}\n' -X POST https://whiteworld.su/api/skin-upload \
-     -H 'Origin: https://whiteworld.su' -F file=@/tmp/big.png
-# ожидаем 413
-
-# заголовки безопасности
+# заголовки безопасности на /skin
 curl -sI https://whiteworld.su/skin | grep -i -E 'content-security-policy|x-frame|nosniff|strict-transport'
 
-# ключей в публичной директории нет
-grep -ri 'msk_' /var/www/whiteworld ; echo "код выхода: $?"   # ожидаем пусто, код 1
+# конфиг с секретами не отдаётся как текст
+curl -s https://whiteworld.su/api/config.php
+# ожидаем пустой ответ (это <?php ... return [...]; без echo — исполнится, но ничего не выведет)
+
+# api/lib/*.php не исполняются напрямую (страхует SKIN_APP-guard даже без .htaccess)
+curl -s -o /dev/null -w '%{http_code}\n' https://whiteworld.su/api/lib/Png.php
 ```
 
-Тесты сервиса:
+Тесты (запускаются локально, там, где есть `php` в PATH — например, у
+разработчика на своей машине, не обязательно на хостинге):
 
 ```bash
-cd server && npm test        # 45 тестов
+php tests/run.php        # 53 теста
 ```
+
+---
+
+## Известные ограничения этого хостинга (честно)
+
+- **Файл транзитом через диск.** PHP кладёт входящий upload во временный
+  файл ещё до того, как выполняется наш код, — это стандартное поведение
+  PHP, обойти которое без смены рантайма нельзя. Код удаляет этот файл
+  сразу после чтения байт, до какой-либо другой обработки, и сам файл не
+  доступен по HTTP.
+- **Ограничение размера тела** обеспечивается `upload_max_filesize`/
+  `post_max_size` из php.ini (шаг 2 установки) плюс повторной проверкой в
+  самом PHP-коде. Если хостинг не даёт выставить лимит ниже общесерверного —
+  это ограничение платформы, а не сервиса.
+- **Таймаут генерации** зависит от `max_execution_time` в панели. Внутренний
+  бюджет ожидания MineSkin — 25 секунд; если платформа обрывает раньше —
+  нужно поднять `max_execution_time` в настройках PHP сайта.
+- **Заголовки безопасности** выставляются самим PHP (`header()` в
+  `skin.php` и `skin-upload.php`), а не конфигом веб-sервера — это
+  единственный способ гарантировать их без доступа к nginx/Apache. Красивый
+  URL `/skin` зависит от `.htaccess`; если он не поддерживается — см.
+  «Проверка» выше.
+- **Исходящие HTTPS-запросы** к `api.mineskin.org` и
+  `challenges.cloudflare.com` должны быть разрешены хостингом — для
+  обычного тарифа это почти всегда так, но заранее в песочнице это не
+  проверялось (сеть туда там заблокирована самой песочницей, не хостингом).
 
 ---
 
 ## Модерация: поиск автора по скину
 
-В логи пишется SHA-256 самого PNG и хеш итоговой текстуры, а IP хранится
-только в виде соленого хеша. Сырых адресов на диске нет.
+В логи (`api/private/skin.log`) пишется SHA-256 самого PNG и хеш итоговой
+текстуры, а IP хранится только в виде соленого хеша. Сырых адресов на
+диске нет.
 
 Пришла жалоба на непристойный скин — берём хеш текстуры из его ссылки
-(`https://textures.minecraft.net/texture/<хеш>`) и ищем:
-
-```bash
-grep '"texture":"<хеш>"' /var/log/whiteworld-skin/skin.log
-```
+(`https://textures.minecraft.net/texture/<хеш>`) и ищем в логе (открыть
+через File Manager или скачать по FTP — файл вне веб-доступа, поэтому
+посмотреть его можно только так) строку с этим значением в поле `texture`.
 
 В строке будет время генерации и поле `ip` — соленый хеш адреса. Чтобы
-проверить конкретного подозреваемого, считаем хеш его IP той же солью:
+проверить конкретного подозреваемого, считаем хеш его IP той же солью
+(значение `log_salt` из `api/config.php`):
 
 ```bash
-node -e 'const c=require("crypto");
-console.log(c.createHash("sha256").update(process.argv[1]+":"+process.argv[2]).digest("hex").slice(0,32))' \
-  "$(grep LOG_SALT /etc/whiteworld/skin.env | cut -d= -f2)" "203.0.113.10"
+php -r 'echo substr(hash("sha256", $argv[1].":".$argv[2]), 0, 32), PHP_EOL;' \
+  "<значение log_salt>" "203.0.113.10"
 ```
 
 Совпал с полем `ip` в логе — это он. Обратной расшифровки нет: по логам
-восстановить список адресов невозможно, только подтвердить конкретную догадку.
-
-Если тот же PNG загружали несколько раз, все случаи находятся по полю `png`.
+восстановить список адресов невозможно, только подтвердить конкретную
+догадку. Если тот же PNG загружали несколько раз — все случаи находятся
+по полю `png`.
 
 ---
 
 ## Эксплуатация
 
-```bash
-journalctl -u whiteworld-skin -f              # что происходит
-tail -f /var/log/whiteworld-skin/skin.log     # события генерации
-
-# сбросить счётчики лимитов
-sudo systemctl stop whiteworld-skin
-sudo rm /var/lib/whiteworld-skin/limits.json
-sudo systemctl start whiteworld-skin
-```
-
-Лимиты по умолчанию: 5 генераций с IP за 10 минут, 20 за сутки, 60 на весь
-сервис в час. Меняются переменными `RATE_PER_IP`, `RATE_PER_IP_DAY`,
-`RATE_GLOBAL_HOUR` в env-файле.
+- Сбросить счётчики лимитов: удалить `api/private/limits.json` через File
+  Manager (пересоздастся автоматически на следующем запросе).
+- Изменить лимиты: `api/config.php`, поля `rate_per_ip`, `rate_per_ip_day`,
+  `rate_global_hour` (по умолчанию 5 / 20 / 60).
+- Логи ошибок самого PHP (если что-то не так на уровне окружения, а не
+  бизнес-логики) искать через раздел «Логи» / «Журналы» в ISPmanager для
+  сайта whiteworld.su.

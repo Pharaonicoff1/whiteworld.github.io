@@ -1,0 +1,11 @@
+# Красивый URL /skin -> skin.php (ссылки в навигации сайта уже
+# используют /skin без расширения).
+#
+# Если после загрузки файлов открытие https://whiteworld.su/skin даёт 404 —
+# значит на этом тарифе .htaccess/mod_rewrite не работает. В таком случае
+# самый простой выход — заменить в index.html две ссылки href="/skin" на
+# href="/skin.php" (искать по строке /skin").
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^skin$ skin.php [L]
+</IfModule>

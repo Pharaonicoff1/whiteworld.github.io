@@ -1,3 +1,17 @@
+<?php
+/**
+ * Заголовки безопасности выставляются здесь через header(), а не в конфиге
+ * веб-сервера: на shared-хостинге без SSH нет доступа к правке nginx/Apache,
+ * а PHP-заголовки работают одинаково под любым веб-сервером. Именно поэтому
+ * страница — .php, а не статический .html, хотя ниже — обычная разметка.
+ */
+header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: no-referrer');
+header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+header('X-Frame-Options: DENY');
+header('Strict-Transport-Security: max-age=63072000; includeSubDomains');
+header("Content-Security-Policy: default-src 'self'; img-src 'self' data: blob: https://textures.minecraft.net; script-src 'self' https://challenges.cloudflare.com; style-src 'self'; font-src 'self'; connect-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'none'; form-action 'none'");
+?>
 <!DOCTYPE html>
 <html lang="ru">
 <head>
