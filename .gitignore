@@ -1,0 +1,8 @@
+node_modules/
+
+# секреты не попадают в репозиторий ни при каких обстоятельствах
+.env
+*.env
+!deploy/skin.env.example
+
+*.log

@@ -1,0 +1,308 @@
+/* Страница загрузки скинов WhiteWorld.
+ *
+ * Файл внешний, потому что на /skin действует строгая CSP без unsafe-inline.
+ * Команда и URL вставляются в DOM ТОЛЬКО через textContent — innerHTML в этом
+ * файле не используется нигде.
+ *
+ * Клиентская валидация здесь нужна только для мгновенного отклика. Главной
+ * остаётся серверная: сюда игрок может подсунуть что угодно.
+ */
+(function () {
+  'use strict';
+
+  var ENDPOINT = '/api/skin-upload';
+  var MAX_BYTES = 2 * 1024 * 1024;
+  var PNG_MAGIC = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+
+  var ERRORS = {
+    not_png: 'Это не PNG-файл. Даже если расширение .png, внутри должен быть настоящий PNG — пересохрани картинку в этом формате.',
+    bad_dimensions: 'Неподходящий размер скина. Нужен PNG 64×64 или 64×32.',
+    bad_png_format: 'Такой PNG не подойдёт: нужен обычный 8-битный скин (RGB или RGBA). Пересохрани его в графическом редакторе.',
+    apng_not_allowed: 'Это анимированный PNG. Скин должен быть обычной неподвижной картинкой.',
+    corrupt_png: 'Файл повреждён и не читается. Попробуй скачать или сохранить скин заново.',
+    file_too_large: 'Файл слишком большой — максимум 2 МБ. Обычный скин весит несколько килобайт.',
+    no_file: 'Файл не выбран. Перетащи PNG в поле выше или нажми на него.',
+    bad_request: 'Не удалось прочитать файл. Попробуй выбрать его заново.',
+    bad_origin: 'Запрос отклонён. Открой страницу заново с сайта whiteworld.su.',
+    captcha_failed: 'Не пройдена проверка «я не робот». Обнови страницу и попробуй ещё раз.',
+    rate_limited: 'Слишком много запросов. Можно 5 скинов за 10 минут — подожди немного и попробуй снова.',
+    service_busy: 'Сервис сейчас перегружен запросами. Попробуй через несколько минут.',
+    mineskin_rate_limited: 'Генератор текстур сейчас перегружен. Подожди минуту и попробуй ещё раз.',
+    mineskin_unavailable: 'Генератор текстур недоступен. Попробуй чуть позже — дело не в твоём скине.',
+    timeout: 'Генерация заняла слишком долго. Попробуй ещё раз — обычно со второй попытки всё проходит.',
+    generation_failed: 'Не получилось сгенерировать текстуру из этого файла. Проверь, что это обычный скин Minecraft.',
+    method_not_allowed: 'Что-то пошло не так с запросом. Обнови страницу.',
+    internal: 'Внутренняя ошибка. Попробуй ещё раз, а если повторится — напиши нам в Discord.',
+    network: 'Нет связи с сервером. Проверь интернет и попробуй снова.',
+    captcha_unavailable: 'Проверка «я не робот» не загрузилась. Обнови страницу или отключи блокировщик.'
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var drop = $('drop'), fileInput = $('fileInput');
+  var fileRow = $('fileRow'), fileThumb = $('fileThumb'), fileName = $('fileName'), fileSize = $('fileSize');
+  var fileReset = $('fileReset');
+  var previewWrap = $('previewWrap'), skinCanvas = $('skinCanvas');
+  var previewFlat = $('previewFlat'), previewNote = $('previewNote');
+  var alertBox = $('alert'), alertText = $('alertText');
+  var submitBtn = $('submitBtn'), submitText = $('submitText'), spinner = $('spinner');
+  var result = $('result'), commandText = $('commandText'), copyBtn = $('copyBtn'), copyLabel = $('copyLabel');
+
+  var currentFile = null, currentUrl = null;
+  var viewer = null, viewerFailed = false;
+  var widgetId = null, tokenResolve = null;
+
+  /* ---------- вспомогательное ---------- */
+
+  function showError(code, extra) {
+    var msg = ERRORS[code] || ERRORS.internal;
+    if (code === 'bad_dimensions' && extra && extra.width) {
+      msg += ' У тебя ' + extra.width + '×' + extra.height + '.';
+    }
+    alertText.textContent = msg; // только textContent, никакого innerHTML
+    alertBox.classList.add('show');
+  }
+  function clearError() { alertBox.classList.remove('show'); }
+
+  function humanSize(bytes) {
+    if (bytes < 1024) return bytes + ' Б';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1).replace('.0', '') + ' КБ';
+    return (bytes / 1024 / 1024).toFixed(2) + ' МБ';
+  }
+
+  /* ---------- клиентская валидация (дубль серверной) ---------- */
+
+  function validate(file) {
+    return file.slice(0, 24).arrayBuffer().then(function (buf) {
+      var head = new Uint8Array(buf);
+      if (file.size > MAX_BYTES) return { code: 'file_too_large' };
+      if (head.length < 24) return { code: 'not_png' };
+      for (var i = 0; i < PNG_MAGIC.length; i++) {
+        if (head[i] !== PNG_MAGIC[i]) return { code: 'not_png' };
+      }
+      if (!(head[12] === 0x49 && head[13] === 0x48 && head[14] === 0x44 && head[15] === 0x52)) {
+        return { code: 'not_png' };
+      }
+      var dv = new DataView(buf);
+      var w = dv.getUint32(16), h = dv.getUint32(20);
+      if (!((w === 64 && h === 64) || (w === 64 && h === 32))) {
+        return { code: 'bad_dimensions', width: w, height: h };
+      }
+      return null;
+    });
+  }
+
+  /* ---------- превью ---------- */
+
+  function selectedVariant() {
+    var el = document.querySelector('input[name="variant"]:checked');
+    return el ? el.value : 'auto';
+  }
+
+  function flatPreview(url) {
+    skinCanvas.hidden = true;
+    previewFlat.src = url;
+    previewFlat.hidden = false;
+    previewNote.hidden = false;
+  }
+
+  function render3d(url) {
+    // библиотека лежит локально; если её нет — тихо деградируем
+    if (viewerFailed || typeof window.skinview3d === 'undefined') {
+      viewerFailed = true;
+      flatPreview(url);
+      return;
+    }
+    try {
+      var model = selectedVariant() === 'slim' ? 'slim' : 'default';
+      if (!viewer) {
+        viewer = new window.skinview3d.SkinViewer({ canvas: skinCanvas, width: 250, height: 330 });
+        viewer.autoRotate = true;
+        viewer.animation = new window.skinview3d.WalkingAnimation();
+        if (viewer.controls) viewer.controls.enableZoom = false;
+      }
+      skinCanvas.hidden = false;
+      previewFlat.hidden = true;
+      previewNote.hidden = true;
+      viewer.loadSkin(url, { model: model }).catch(function () {
+        viewerFailed = true;
+        flatPreview(url);
+      });
+    } catch (e) {
+      viewerFailed = true;
+      flatPreview(url);
+    }
+  }
+
+  /* ---------- выбор файла ---------- */
+
+  function acceptFile(file) {
+    clearError();
+    result.classList.remove('show');
+    if (!file) return;
+
+    validate(file).then(function (problem) {
+      if (problem) { showError(problem.code, problem); reset(); return; }
+
+      currentFile = file;
+      if (currentUrl) URL.revokeObjectURL(currentUrl);
+      currentUrl = URL.createObjectURL(file);
+
+      fileName.textContent = file.name;
+      fileSize.textContent = humanSize(file.size);
+      fileThumb.src = currentUrl;
+      fileRow.classList.add('show');
+      previewWrap.classList.add('show');
+      submitBtn.disabled = false;
+
+      render3d(currentUrl);
+    }).catch(function () { showError('bad_request'); });
+  }
+
+  function reset() {
+    currentFile = null;
+    if (currentUrl) { URL.revokeObjectURL(currentUrl); currentUrl = null; }
+    fileInput.value = '';
+    fileRow.classList.remove('show');
+    previewWrap.classList.remove('show');
+    result.classList.remove('show');
+    submitBtn.disabled = true;
+  }
+
+  fileInput.addEventListener('change', function () {
+    acceptFile(fileInput.files && fileInput.files[0]);
+  });
+
+  fileReset.addEventListener('click', function (e) {
+    e.preventDefault(); e.stopPropagation();
+    clearError(); reset();
+  });
+
+  ['dragenter', 'dragover'].forEach(function (ev) {
+    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('dragover'); });
+  });
+  ['dragleave', 'drop'].forEach(function (ev) {
+    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('dragover'); });
+  });
+  drop.addEventListener('drop', function (e) {
+    var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) acceptFile(f);
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll('input[name="variant"]'), function (radio) {
+    radio.addEventListener('change', function () {
+      Array.prototype.forEach.call(document.querySelectorAll('.variant'), function (el) {
+        el.classList.toggle('checked', !!el.querySelector('input:checked'));
+      });
+      if (currentUrl && !viewerFailed) render3d(currentUrl);
+    });
+  });
+
+  /* ---------- Turnstile (невидимый режим) ---------- */
+
+  window.onTurnstileLoad = function () {
+    if (!window.turnstile) return;
+    var holder = $('turnstile');
+    try {
+      widgetId = window.turnstile.render(holder, {
+        sitekey: holder.getAttribute('data-sitekey'),
+        size: 'invisible',
+        callback: function (token) { if (tokenResolve) { tokenResolve(token); tokenResolve = null; } },
+        'error-callback': function () { if (tokenResolve) { tokenResolve(null); tokenResolve = null; } }
+      });
+    } catch (e) { widgetId = null; }
+  };
+
+  function getToken() {
+    return new Promise(function (resolve) {
+      if (!window.turnstile || widgetId === null) { resolve(null); return; }
+      tokenResolve = resolve;
+      var guard = setTimeout(function () {
+        if (tokenResolve) { tokenResolve = null; resolve(null); }
+      }, 20000);
+      var wrapped = resolve;
+      tokenResolve = function (t) { clearTimeout(guard); wrapped(t); };
+      try {
+        window.turnstile.reset(widgetId);   // токен одноразовый — каждый раз новый
+        window.turnstile.execute(widgetId);
+      } catch (e) { clearTimeout(guard); tokenResolve = null; resolve(null); }
+    });
+  }
+
+  /* ---------- отправка ---------- */
+
+  function setLoading(on) {
+    submitBtn.disabled = on || !currentFile;
+    spinner.hidden = !on;
+    submitText.textContent = on ? 'Генерируем текстуру…' : 'Получить команду';
+  }
+
+  submitBtn.addEventListener('click', function () {
+    if (!currentFile) return;
+    clearError();
+    result.classList.remove('show');
+    setLoading(true);
+
+    getToken().then(function (token) {
+      if (!token) { setLoading(false); showError('captcha_unavailable'); return null; }
+
+      var form = new FormData();
+      form.append('file', currentFile);
+      form.append('variant', selectedVariant());
+
+      return fetch(ENDPOINT, {
+        method: 'POST',
+        body: form,
+        headers: { 'X-Turnstile-Token': token }
+      }).then(function (res) {
+        return res.json().catch(function () { return null; }).then(function (data) {
+          return { status: res.status, data: data };
+        });
+      }).then(function (r) {
+        setLoading(false);
+        if (!r.data) { showError('internal'); return; }
+        if (!r.data.ok) { showError(r.data.error, r.data); return; }
+
+        commandText.textContent = r.data.command; // только textContent
+        result.classList.add('show');
+        result.scrollIntoView({ block: 'nearest' });
+      });
+    }).catch(function () {
+      setLoading(false);
+      showError('network');
+    });
+  });
+
+  /* ---------- копирование ---------- */
+
+  var copyTimer;
+  copyBtn.addEventListener('click', function () {
+    var text = commandText.textContent;
+    var done = function () {
+      copyLabel.textContent = 'Скопировано';
+      copyBtn.classList.add('copied');
+      clearTimeout(copyTimer);
+      copyTimer = setTimeout(function () {
+        copyLabel.textContent = 'Скопировать';
+        copyBtn.classList.remove('copied');
+      }, 1800);
+    };
+
+    function fallbackCopy() {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) { /* скопирует вручную */ }
+      document.body.removeChild(ta);
+    }
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, fallbackCopy);
+    } else {
+      fallbackCopy();
+    }
+  });
+})();
