@@ -52,10 +52,19 @@ async function run(browser, label, slowBundleMs) {
     scriptRan: !!window.__turnstileScriptRan,
     onloadRequested: !!window.__turnstileOnloadRequested,
     onloadMissed: !!window.__turnstileOnloadMissed,
+    nameTaken: !!window.__turnstileNameTaken,
+    shadowId: (function () {
+      var el = document.getElementById('turnstile');
+      return el ? el.tagName.toLowerCase() : null;
+    })(),
     opts: window.__tsRenderOpts || null,
   }));
   console.log(`      [${label}] api.js выполнился: ${state.scriptRan}, onload запрошен: ${state.onloadRequested}`);
 
+  ok(`[${label}] в разметке нет id="turnstile"`, state.shadowId === null,
+    `<${state.shadowId} id="turnstile"> занимает window.turnstile и api.js не устанавливает свой API`);
+  ok(`[${label}] имя window.turnstile свободно для api.js`, !state.nameTaken,
+    'api.js увидел занятый window.turnstile и ушёл, не установив API');
   ok(`[${label}] api.js подключён без onload=`, !state.onloadRequested,
     'onload= в URL снова появился — вернулась гонка, из-за которой виджет молча не создавался');
   ok(`[${label}] render() всё-таки вызван`, !!state.opts);

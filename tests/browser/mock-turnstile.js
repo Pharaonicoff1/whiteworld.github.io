@@ -14,6 +14,18 @@
     if (m) onloadName = decodeURIComponent(m[1]);
   }
 
+  // Настоящий api.js считает уже занятый window.turnstile признаком
+  // повторного подключения и молча уходит, не установив свой API:
+  // "[Cloudflare Turnstile] Turnstile already has been loaded.
+  //  Was Turnstile imported multiple times?"
+  // Занять это имя может не только второй тег скрипта, но и обычный
+  // <div id="turnstile"> — браузер сам заводит такое свойство window.
+  if (window.turnstile) {
+    window.__turnstileScriptRan = true;
+    window.__turnstileNameTaken = true;
+    return;
+  }
+
   window.turnstile = {
     render: function (el, opts) {
       window.__tsRenderOpts = opts || {};

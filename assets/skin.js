@@ -240,13 +240,28 @@
    * Значения size: 'invisible' в API нет (допустимы normal/flexible/compact) —
    * невидимость задаётся типом виджета в панели Cloudflare, а не здесь.
    */
+
+  /**
+   * Возвращает API Turnstile — или null, если его ещё нет.
+   *
+   * Проверять window.turnstile на истинность недостаточно: браузер заводит
+   * одноимённое свойство window для каждого id в разметке, и любой элемент
+   * с id="turnstile" молча подменил бы собой API. Поэтому спрашиваем именно
+   * про метод, которым собираемся пользоваться.
+   */
+  function turnstileApi() {
+    var t = window.turnstile;
+    return (t && typeof t.render === 'function') ? t : null;
+  }
+
   function initTurnstile() {
-    if (widgetId !== null || !window.turnstile) return;
-    var holder = $('turnstile');
+    var api = turnstileApi();
+    if (widgetId !== null || !api) return;
+    var holder = $('turnstile-widget');
     if (!holder) return;
     renderTries++;
     try {
-      var id = window.turnstile.render(holder, {
+      var id = api.render(holder, {
         sitekey: holder.getAttribute('data-sitekey'),
         execution: 'execute',
         appearance: 'execute',
@@ -301,12 +316,13 @@
 
     tokenResolve = finish;
     try {
+      var api = turnstileApi();
       // Токен одноразовый: перед повторной отправкой виджет нужно сбросить.
       // Но только перед повторной — на свежесозданном виджете сбрасывать
       // нечего, а лишний reset() гасил бы ещё не начавшуюся проверку.
-      if (widgetUsed) window.turnstile.reset(widgetId);
+      if (widgetUsed) api.reset(widgetId);
       widgetUsed = true;
-      window.turnstile.execute(widgetId);
+      api.execute(widgetId);
     } catch (e) {
       finish(null);
     }
@@ -317,7 +333,7 @@
       var waited = 0;
       (function attempt() {
         initTurnstile();
-        if (window.turnstile && widgetId !== null) { requestToken(resolve); return; }
+        if (turnstileApi() && widgetId !== null) { requestToken(resolve); return; }
         if (waited >= 5000) { resolve(null); return; } // api.js так и не приехал
         waited += 200;
         setTimeout(attempt, 200);
@@ -424,7 +440,13 @@
       var lines = [
         'ДИАГНОСТИКА /skin?debug=1',
         'тегов api.js на странице: ' + tags + (tags > 1 ? '   <-- ДУБЛИКАТ!' : ''),
-        'window.turnstile: ' + (window.turnstile ? 'есть' : 'НЕТ'),
+        // просто «есть» здесь однажды уже обмануло: window.turnstile был
+        // <div id="turnstile">, а не API Cloudflare
+        'window.turnstile: ' + (!window.turnstile ? 'НЕТ'
+          : turnstileApi() ? 'есть, настоящий API'
+          : 'ПОДМЕНЁН: ' + (window.turnstile.tagName
+              ? '<' + window.turnstile.tagName.toLowerCase() + ' id="turnstile">'
+              : 'объект без render()')),
         'window.skinview3d: ' + (window.skinview3d ? 'есть' : 'нет'),
         'widgetId: ' + JSON.stringify(widgetId),
         'попыток render(): ' + renderTries,

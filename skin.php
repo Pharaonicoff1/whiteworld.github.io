@@ -130,9 +130,16 @@ function asset(string $path): string
         <span id="alertText"></span>
       </div>
 
-      <!-- Невидимый виджет Turnstile. Замени data-sitekey на свой ключ. -->
+      <!-- Невидимый виджет Turnstile. Замени data-sitekey на свой ключ.
+
+           id НЕ должен называться "turnstile": браузер заводит для каждого
+           id одноимённое свойство window, поэтому window.turnstile указывал
+           бы на этот <div>. api.js от Cloudflare считает непустой
+           window.turnstile признаком повторного подключения, пишет в консоль
+           "Turnstile already has been loaded" и не устанавливает свой API —
+           виджет не создаётся вообще. -->
       <div class="turnstile-holder">
-        <div id="turnstile" data-sitekey="TURNSTILE_SITE_KEY"></div>
+        <div id="turnstile-widget" data-sitekey="TURNSTILE_SITE_KEY"></div>
       </div>
 
       <button type="button" class="submit" id="submitBtn" disabled>
