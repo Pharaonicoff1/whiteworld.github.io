@@ -18,10 +18,31 @@ final class Png
 {
     private const MAGIC = "\x89\x50\x4e\x47\x0d\x0a\x1a\x0a";
 
-    /** Чанки, которые переживают санитизацию. Всё остальное выбрасывается. */
-    private const KEEP = ['IHDR' => true, 'PLTE' => true, 'IDAT' => true, 'IEND' => true];
+    /**
+     * Чанки, которые переживают санитизацию. Всё остальное выбрасывается.
+     *
+     * tRNS хранит прозрачность для палитровых и одноканальных PNG — там, где
+     * альфа-канала в пикселях нет вовсе. Выбросить его значило бы молча
+     * залить непрозрачным цветом второй слой скина (шапку и куртку).
+     */
+    private const KEEP = ['IHDR' => true, 'PLTE' => true, 'tRNS' => true, 'IDAT' => true, 'IEND' => true];
 
     private const ALLOWED_SIZES = [[64, 64], [64, 32]];
+
+    /**
+     * Допустимые глубины цвета для каждого типа — таблица из спецификации PNG.
+     *
+     * Это не наше ограничение, а перечень того, что вообще бывает: 0 —
+     * оттенки серого, 2 — RGB, 3 — палитра, 4 — серый с альфой, 6 — RGBA.
+     * Сочетания вне таблицы означают битый или поддельный заголовок.
+     */
+    private const BIT_DEPTHS = [
+        0 => [1, 2, 4, 8, 16],
+        2 => [8, 16],
+        3 => [1, 2, 4, 8],
+        4 => [8, 16],
+        6 => [8, 16],
+    ];
 
     /** Верхняя граница длины чанка по спецификации PNG. */
     private const MAX_CHUNK = 0x7fffffff;
@@ -43,6 +64,7 @@ final class Png
         $kept = [];
         $sawIdat = false;
         $sawIend = false;
+        $sawPlte = false;
 
         while ($offset < $len) {
             // хвост короче заголовка чанка — файл обрезан
@@ -88,17 +110,24 @@ final class Png
                 if (!$allowed) {
                     return ['ok' => false, 'error' => 'bad_dimensions', 'width' => $width, 'height' => $height];
                 }
-                if ($bitDepth !== 8) return ['ok' => false, 'error' => 'bad_png_format'];
-                if ($colorType !== 6 && $colorType !== 2) return ['ok' => false, 'error' => 'bad_png_format'];
+                // Принимаем любой PNG, который вообще существует по
+                // спецификации: серый, палитровый, 16-битный. Сужать этот
+                // список незачем — пиксели мы не разбираем, а лишний отказ
+                // просто заворачивает нормальный скин.
+                if (!isset(self::BIT_DEPTHS[$colorType])
+                    || !in_array($bitDepth, self::BIT_DEPTHS[$colorType], true)) {
+                    return ['ok' => false, 'error' => 'bad_png_format'];
+                }
                 // единственные легальные значения по спецификации
                 if ($compression !== 0 || $filter !== 0) return ['ok' => false, 'error' => 'corrupt_png'];
 
-                $ihdr = ['width' => $width, 'height' => $height];
+                $ihdr = ['width' => $width, 'height' => $height, 'colorType' => $colorType];
             } elseif ($ihdr === null) {
                 return ['ok' => false, 'error' => 'corrupt_png']; // до IHDR не должно быть ничего
             }
 
             if ($type === 'IDAT') $sawIdat = true;
+            if ($type === 'PLTE') $sawPlte = true;
 
             if (isset(self::KEEP[$type])) {
                 $kept[] = substr($buf, $offset, $crcStart + 4 - $offset);
@@ -113,6 +142,9 @@ final class Png
         }
 
         if ($ihdr === null || !$sawIdat || !$sawIend) return ['ok' => false, 'error' => 'corrupt_png'];
+
+        // У палитрового PNG палитра обязательна: без неё файл нечем рисовать
+        if ($ihdr['colorType'] === 3 && !$sawPlte) return ['ok' => false, 'error' => 'corrupt_png'];
 
         return [
             'ok' => true,

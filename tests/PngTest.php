@@ -33,14 +33,49 @@ test('128x128 — отказ по разрешению, с указанием р
     assert_eq(128, $r['height']);
 });
 
-test('bit depth 16 — отказ', function () {
+test('16 бит на канал допускается', function () {
     $png = PNG_MAGIC . png_ihdr(64, 64, 16) . png_idat(64, 64) . png_iend();
-    assert_eq('bad_png_format', Png::validateAndSanitize($png)['error']);
+    assert_eq(true, Png::validateAndSanitize($png)['ok']);
 });
 
-test('grayscale (color type 0) — отказ', function () {
-    $png = PNG_MAGIC . png_ihdr(64, 64, 8, 0) . png_idat(64, 64) . png_iend();
-    assert_eq('bad_png_format', Png::validateAndSanitize($png)['error']);
+test('grayscale (color type 0) допускается, в том числе 1-битный', function () {
+    foreach ([1, 2, 4, 8, 16] as $depth) {
+        $png = PNG_MAGIC . png_ihdr(64, 64, $depth, 0) . png_idat(64, 64) . png_iend();
+        assert_eq(true, Png::validateAndSanitize($png)['ok'], "глубина $depth");
+    }
+});
+
+test('grayscale с альфой (color type 4) допускается', function () {
+    $png = PNG_MAGIC . png_ihdr(64, 64, 8, 4) . png_idat(64, 64) . png_iend();
+    assert_eq(true, Png::validateAndSanitize($png)['ok']);
+});
+
+test('палитровый PNG (color type 3) допускается вместе с палитрой', function () {
+    $png = PNG_MAGIC . png_ihdr(64, 64, 8, 3) . png_chunk('PLTE', str_repeat("\x10\x20\x30", 4))
+        . png_idat(64, 64) . png_iend();
+    assert_eq(true, Png::validateAndSanitize($png)['ok']);
+});
+
+test('палитровый PNG без PLTE — отказ, рисовать его нечем', function () {
+    $png = PNG_MAGIC . png_ihdr(64, 64, 8, 3) . png_idat(64, 64) . png_iend();
+    assert_eq('corrupt_png', Png::validateAndSanitize($png)['error']);
+});
+
+test('tRNS переживает санитизацию — иначе пропадёт прозрачность', function () {
+    $trns = png_chunk('tRNS', "\x00\xff\x80\x40");
+    $png = PNG_MAGIC . png_ihdr(64, 64, 8, 3) . png_chunk('PLTE', str_repeat("\x10\x20\x30", 4))
+        . $trns . png_idat(64, 64) . png_iend();
+    $r = Png::validateAndSanitize($png);
+    assert_eq(true, $r['ok']);
+    assert_true(strpos($r['sanitized'], 'tRNS') !== false, 'tRNS обязан остаться');
+});
+
+test('несуществующее сочетание глубины и типа — отказ', function () {
+    // 16 бит с палитрой и color type 5 спецификацией не предусмотрены
+    foreach ([[16, 3], [8, 5], [3, 6], [0, 6]] as [$depth, $type]) {
+        $png = PNG_MAGIC . png_ihdr(64, 64, $depth, $type) . png_idat(64, 64) . png_iend();
+        assert_eq('bad_png_format', Png::validateAndSanitize($png)['error'], "$depth/$type");
+    }
 });
 
 test('APNG (чанк acTL) — отказ', function () {
