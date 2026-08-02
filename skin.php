@@ -155,8 +155,10 @@ header("Content-Security-Policy: default-src 'self'; img-src 'self' data: blob: 
   <span class="footer-note">Генерация через MineSkin</span>
 </footer>
 
-<script src="/assets/vendor/skinview3d.bundle.js" defer></script>
+<!-- skin.js идёт ПЕРВЫМ: defer-скрипты выполняются по порядку, и иначе
+     логика страницы ждала бы загрузки 466-килобайтного бандла превью. -->
 <script src="/assets/skin.js" defer></script>
+<script src="/assets/vendor/skinview3d.bundle.js" defer></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit" async defer></script>
 </body>
 </html>

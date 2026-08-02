@@ -48,7 +48,7 @@
   var result = $('result'), commandText = $('commandText'), copyBtn = $('copyBtn'), copyLabel = $('copyLabel');
 
   var currentFile = null, currentUrl = null;
-  var viewer = null, viewerFailed = false;
+  var viewer = null, viewerFailed = false, waitingForViewer = false;
   var widgetId = null, tokenResolve = null;
 
   /* ---------- вспомогательное ---------- */
@@ -106,12 +106,31 @@
   }
 
   function render3d(url) {
-    // библиотека лежит локально; если её нет — тихо деградируем
-    if (viewerFailed || typeof window.skinview3d === 'undefined') {
-      viewerFailed = true;
+    if (viewerFailed) { flatPreview(url); return; }
+
+    // Библиотека лежит локально, но могла ещё не догрузиться. Это НЕ повод
+    // ставить крест на 3D: показываем плоское превью и возвращаемся, когда
+    // бандл появится. Окончательным сбоем считаем только реальную ошибку.
+    if (typeof window.skinview3d === 'undefined') {
       flatPreview(url);
+      if (!waitingForViewer) {
+        waitingForViewer = true;
+        var tries = 0;
+        var timer = setInterval(function () {
+          if (typeof window.skinview3d !== 'undefined') {
+            clearInterval(timer);
+            waitingForViewer = false;
+            if (currentUrl) render3d(currentUrl);
+          } else if (tries++ > 40) {
+            clearInterval(timer);
+            waitingForViewer = false;
+            viewerFailed = true;
+          }
+        }, 250);
+      }
       return;
     }
+
     try {
       var model = selectedVariant() === 'slim' ? 'slim' : 'default';
       if (!viewer) {
@@ -199,32 +218,72 @@
 
   /* ---------- Turnstile (невидимый режим) ---------- */
 
-  window.onTurnstileLoad = function () {
-    if (!window.turnstile) return;
+  /**
+   * Порядок загрузки скриптов не гарантирован: api.js от Cloudflare помечен
+   * async и выполняется сразу после скачивания, а этот файл — defer. Если
+   * api.js успевает первым, он зовёт onTurnstileLoad, которой ещё нет, и
+   * виджет молча не создаётся — страница выглядит рабочей, но токена нет.
+   * Поэтому инициализацию запускаем со всех сторон: сразу, по колбэку и
+   * коротким опросом.
+   */
+  function initTurnstile() {
+    if (widgetId !== null || !window.turnstile) return;
     var holder = $('turnstile');
+    if (!holder) return;
     try {
       widgetId = window.turnstile.render(holder, {
         sitekey: holder.getAttribute('data-sitekey'),
         size: 'invisible',
-        callback: function (token) { if (tokenResolve) { tokenResolve(token); tokenResolve = null; } },
-        'error-callback': function () { if (tokenResolve) { tokenResolve(null); tokenResolve = null; } }
+        callback: function (token) { if (tokenResolve) tokenResolve(token); },
+        'error-callback': function () { if (tokenResolve) tokenResolve(null); }
       });
-    } catch (e) { widgetId = null; }
-  };
+    } catch (e) {
+      widgetId = null;
+    }
+  }
+
+  window.onTurnstileLoad = initTurnstile; // если api.js приедет позже нас
+  initTurnstile();                        // если он уже успел выполниться
+
+  (function pollForTurnstile() {
+    var tries = 0;
+    var timer = setInterval(function () {
+      if (widgetId !== null || tries++ > 60) { clearInterval(timer); return; }
+      initTurnstile();
+    }, 250);
+  })();
+
+  /** Запрашивает свежий одноразовый токен у уже созданного виджета. */
+  function requestToken(resolve) {
+    var settled = false;
+    var finish = function (token) {
+      if (settled) return;
+      settled = true;
+      clearTimeout(guard);
+      tokenResolve = null;
+      resolve(token);
+    };
+    var guard = setTimeout(function () { finish(null); }, 20000);
+
+    tokenResolve = finish;
+    try {
+      window.turnstile.reset(widgetId); // токен одноразовый — каждый раз новый
+      window.turnstile.execute(widgetId);
+    } catch (e) {
+      finish(null);
+    }
+  }
 
   function getToken() {
     return new Promise(function (resolve) {
-      if (!window.turnstile || widgetId === null) { resolve(null); return; }
-      tokenResolve = resolve;
-      var guard = setTimeout(function () {
-        if (tokenResolve) { tokenResolve = null; resolve(null); }
-      }, 20000);
-      var wrapped = resolve;
-      tokenResolve = function (t) { clearTimeout(guard); wrapped(t); };
-      try {
-        window.turnstile.reset(widgetId);   // токен одноразовый — каждый раз новый
-        window.turnstile.execute(widgetId);
-      } catch (e) { clearTimeout(guard); tokenResolve = null; resolve(null); }
+      var waited = 0;
+      (function attempt() {
+        initTurnstile();
+        if (window.turnstile && widgetId !== null) { requestToken(resolve); return; }
+        if (waited >= 5000) { resolve(null); return; } // api.js так и не приехал
+        waited += 200;
+        setTimeout(attempt, 200);
+      })();
     });
   }
 
