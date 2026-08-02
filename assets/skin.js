@@ -236,7 +236,7 @@
     var holder = $('turnstile');
     if (!holder) return;
     try {
-      widgetId = window.turnstile.render(holder, {
+      var id = window.turnstile.render(holder, {
         sitekey: holder.getAttribute('data-sitekey'),
         size: 'invisible',
         callback: function (token) { if (tokenResolve) tokenResolve(token); },
@@ -248,6 +248,11 @@
           if (tokenResolve) tokenResolve(null);
         }
       });
+      // render() возвращает undefined, если в контейнере уже есть виджет.
+      // Принять такое значение нельзя: undefined !== null, опрос бы решил,
+      // что всё готово, а execute(undefined) потом ушёл бы в никуда.
+      widgetId = (id === undefined || id === null) ? null : id;
+      if (widgetId === null) holder.textContent = ''; // освобождаем контейнер под повтор
     } catch (e) {
       widgetId = null;
     }
@@ -375,4 +380,38 @@
       fallbackCopy();
     }
   });
+
+  /* ---------- самодиагностика: открыть /skin?debug=1 ---------- */
+
+  if (location.search.indexOf('debug=1') !== -1) (function () {
+    // Нарушения CSP видно только так: обычный посетитель их не замечает,
+    // а без них непонятно, что политика режет чужой скрипт или кадр.
+    var violations = [];
+    document.addEventListener('securitypolicyviolation', function (e) {
+      violations.push(e.violatedDirective + ' -> ' + (e.blockedURI || '(inline)'));
+    });
+
+    var panel = document.createElement('pre');
+    panel.style.cssText = 'position:fixed;left:0;right:0;bottom:0;max-height:45vh;overflow:auto;'
+      + 'margin:0;padding:10px;background:#111;color:#0f0;'
+      + 'font:12px/1.5 monospace;z-index:99999;white-space:pre-wrap';
+    document.body.appendChild(panel);
+
+    setInterval(function () {
+      var tags = document.querySelectorAll('script[src*="turnstile"]').length;
+      var lines = [
+        'ДИАГНОСТИКА /skin?debug=1',
+        'тегов api.js на странице: ' + tags + (tags > 1 ? '   <-- ДУБЛИКАТ!' : ''),
+        'window.turnstile: ' + (window.turnstile ? 'есть' : 'НЕТ'),
+        'window.skinview3d: ' + (window.skinview3d ? 'есть' : 'нет'),
+        'widgetId: ' + JSON.stringify(widgetId),
+        'последняя ошибка виджета: ' + (lastTurnstileError === null ? '—' : lastTurnstileError),
+        'нарушений CSP: ' + violations.length
+      ];
+      if (violations.length) {
+        lines = lines.concat(violations.slice(-6).map(function (v) { return '  ' + v; }));
+      }
+      panel.textContent = lines.join('\n'); // только textContent
+    }, 500);
+  })();
 })();
