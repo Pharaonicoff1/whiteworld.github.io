@@ -49,7 +49,7 @@
 
   var currentFile = null, currentUrl = null;
   var viewer = null, viewerFailed = false, waitingForViewer = false;
-  var widgetId = null, tokenResolve = null;
+  var widgetId = null, tokenResolve = null, lastTurnstileError = null;
 
   /* ---------- вспомогательное ---------- */
 
@@ -57,6 +57,11 @@
     var msg = ERRORS[code] || ERRORS.internal;
     if (code === 'bad_dimensions' && extra && extra.width) {
       msg += ' У тебя ' + extra.width + '×' + extra.height + '.';
+    }
+    // Код от Turnstile — единственная зацепка, если виджет не отдал токен.
+    // Человеческая фраза остаётся первой, код идёт хвостом для поддержки.
+    if (code === 'captcha_unavailable' && lastTurnstileError) {
+      msg += ' (код ' + lastTurnstileError + ')';
     }
     alertText.textContent = msg; // только textContent, никакого innerHTML
     alertBox.classList.add('show');
@@ -235,7 +240,13 @@
         sitekey: holder.getAttribute('data-sitekey'),
         size: 'invisible',
         callback: function (token) { if (tokenResolve) tokenResolve(token); },
-        'error-callback': function () { if (tokenResolve) tokenResolve(null); }
+        'error-callback': function (code) {
+          // код нужен, чтобы сбой можно было разобрать: без него виджет
+          // падает молча и снаружи не видно вообще ничего
+          lastTurnstileError = code;
+          if (window.console && console.warn) console.warn('Turnstile error:', code);
+          if (tokenResolve) tokenResolve(null);
+        }
       });
     } catch (e) {
       widgetId = null;
