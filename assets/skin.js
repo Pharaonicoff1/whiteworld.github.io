@@ -50,6 +50,7 @@
   var currentFile = null, currentUrl = null;
   var viewer = null, viewerFailed = false, waitingForViewer = false;
   var widgetId = null, tokenResolve = null, lastTurnstileError = null;
+  var renderTries = 0, lastRenderFailure = null, widgetUsed = false;
 
   /* ---------- вспомогательное ---------- */
 
@@ -224,21 +225,32 @@
   /* ---------- Turnstile (невидимый режим) ---------- */
 
   /**
-   * Порядок загрузки скриптов не гарантирован: api.js от Cloudflare помечен
-   * async и выполняется сразу после скачивания, а этот файл — defer. Если
-   * api.js успевает первым, он зовёт onTurnstileLoad, которой ещё нет, и
-   * виджет молча не создаётся — страница выглядит рабочей, но токена нет.
-   * Поэтому инициализацию запускаем со всех сторон: сразу, по колбэку и
-   * коротким опросом.
+   * Виджет создаём сами (render=explicit), но БЕЗ параметра onload у api.js.
+   * onload — это имя глобальной функции, которую Cloudflare ищет сразу после
+   * выполнения своего скрипта. api.js помечен async, этот файл — defer, и
+   * порядок между ними не определён: когда api.js успевает первым, функции
+   * ещё нет, Cloudflare пишет в консоль «Unable to find onload callback» и
+   * дальше не инициализируется. Опрос ниже покрывает оба порядка сам, поэтому
+   * onload не нужен вовсе — а без него и ломаться нечему.
+   *
+   * Параметры render() — только из таблицы конфигурации Turnstile:
+   *   execution: 'execute'  — проверка запускается не при загрузке страницы,
+   *                           а нашим turnstile.execute() по нажатию кнопки;
+   *   appearance: 'execute' — до этого момента виджет не показывается.
+   * Значения size: 'invisible' в API нет (допустимы normal/flexible/compact) —
+   * невидимость задаётся типом виджета в панели Cloudflare, а не здесь.
    */
   function initTurnstile() {
     if (widgetId !== null || !window.turnstile) return;
     var holder = $('turnstile');
     if (!holder) return;
+    renderTries++;
     try {
       var id = window.turnstile.render(holder, {
         sitekey: holder.getAttribute('data-sitekey'),
-        size: 'invisible',
+        execution: 'execute',
+        appearance: 'execute',
+        'response-field': false, // формы тут нет, скрытый input не нужен
         callback: function (token) { if (tokenResolve) tokenResolve(token); },
         'error-callback': function (code) {
           // код нужен, чтобы сбой можно было разобрать: без него виджет
@@ -252,14 +264,20 @@
       // Принять такое значение нельзя: undefined !== null, опрос бы решил,
       // что всё готово, а execute(undefined) потом ушёл бы в никуда.
       widgetId = (id === undefined || id === null) ? null : id;
-      if (widgetId === null) holder.textContent = ''; // освобождаем контейнер под повтор
+      if (widgetId === null) {
+        lastRenderFailure = 'render() вернул undefined';
+        holder.textContent = ''; // освобождаем контейнер под повтор
+      } else {
+        lastRenderFailure = null;
+      }
     } catch (e) {
+      // причину прячем от посетителя, но храним: без неё сбой неразличим
+      lastRenderFailure = 'исключение: ' + (e && e.message ? e.message : String(e));
       widgetId = null;
     }
   }
 
-  window.onTurnstileLoad = initTurnstile; // если api.js приедет позже нас
-  initTurnstile();                        // если он уже успел выполниться
+  initTurnstile(); // если api.js уже успел выполниться
 
   (function pollForTurnstile() {
     var tries = 0;
@@ -283,7 +301,11 @@
 
     tokenResolve = finish;
     try {
-      window.turnstile.reset(widgetId); // токен одноразовый — каждый раз новый
+      // Токен одноразовый: перед повторной отправкой виджет нужно сбросить.
+      // Но только перед повторной — на свежесозданном виджете сбрасывать
+      // нечего, а лишний reset() гасил бы ещё не начавшуюся проверку.
+      if (widgetUsed) window.turnstile.reset(widgetId);
+      widgetUsed = true;
       window.turnstile.execute(widgetId);
     } catch (e) {
       finish(null);
@@ -405,6 +427,8 @@
         'window.turnstile: ' + (window.turnstile ? 'есть' : 'НЕТ'),
         'window.skinview3d: ' + (window.skinview3d ? 'есть' : 'нет'),
         'widgetId: ' + JSON.stringify(widgetId),
+        'попыток render(): ' + renderTries,
+        'причина отказа render(): ' + (lastRenderFailure === null ? '—' : lastRenderFailure),
         'последняя ошибка виджета: ' + (lastTurnstileError === null ? '—' : lastTurnstileError),
         'нарушений CSP: ' + violations.length
       ];

@@ -16,6 +16,7 @@
 
   window.turnstile = {
     render: function (el, opts) {
+      window.__tsRenderOpts = opts || {};
       window.__tsCallback = opts && opts.callback;
       return 'mock-widget-1';
     },
@@ -29,11 +30,16 @@
 
   window.__turnstileScriptRan = true;
 
-  if (onloadName && typeof window[onloadName] === 'function') {
+  if (!onloadName) {
+    // страница не просила колбэк — значит и промахнуться нечем
+    window.__turnstileOnloadRequested = false;
+  } else if (typeof window[onloadName] === 'function') {
+    window.__turnstileOnloadRequested = true;
     window[onloadName]();
     window.__turnstileOnloadCalled = true;
   } else {
-    // именно этот путь и ломает страницу в бою
+    // именно этот путь и ломал страницу в бою
+    window.__turnstileOnloadRequested = true;
     window.__turnstileOnloadMissed = true;
   }
 })();

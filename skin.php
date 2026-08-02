@@ -172,6 +172,9 @@ function asset(string $path): string
      логика страницы ждала бы загрузки 466-килобайтного бандла превью. -->
 <script src="<?= asset('/assets/skin.js') ?>" defer></script>
 <script src="<?= asset('/assets/vendor/skinview3d.bundle.js') ?>" defer></script>
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit" async defer></script>
+<!-- Без onload=: имя глобальной функции Cloudflare ищет сразу после выполнения
+     api.js, а он async и легко обгоняет defer-скрипты страницы. skin.js
+     дожидается api.js сам, опросом. -->
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 </body>
 </html>

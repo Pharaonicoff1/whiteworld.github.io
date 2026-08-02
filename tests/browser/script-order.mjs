@@ -50,10 +50,24 @@ async function run(browser, label, slowBundleMs) {
 
   const state = await page.evaluate(() => ({
     scriptRan: !!window.__turnstileScriptRan,
-    onloadCalled: !!window.__turnstileOnloadCalled,
+    onloadRequested: !!window.__turnstileOnloadRequested,
     onloadMissed: !!window.__turnstileOnloadMissed,
+    opts: window.__tsRenderOpts || null,
   }));
-  console.log(`      [${label}] api.js выполнился: ${state.scriptRan}, onload позван: ${state.onloadCalled}, промах: ${state.onloadMissed}`);
+  console.log(`      [${label}] api.js выполнился: ${state.scriptRan}, onload запрошен: ${state.onloadRequested}`);
+
+  ok(`[${label}] api.js подключён без onload=`, !state.onloadRequested,
+    'onload= в URL снова появился — вернулась гонка, из-за которой виджет молча не создавался');
+  ok(`[${label}] render() всё-таки вызван`, !!state.opts);
+  if (state.opts) {
+    // сверено с таблицей конфигурации Turnstile: size принимает только
+    // normal/flexible/compact, невидимость задаётся типом виджета в панели
+    ok(`[${label}] size не выдуман`, !('size' in state.opts)
+      || ['normal', 'flexible', 'compact'].indexOf(state.opts.size) !== -1, String(state.opts.size));
+    ok(`[${label}] execution из документации`, state.opts.execution === 'execute', String(state.opts.execution));
+    ok(`[${label}] appearance из документации`,
+      ['always', 'execute', 'interaction-only'].indexOf(state.opts.appearance) !== -1, String(state.opts.appearance));
+  }
 
   await page.setInputFiles('#fileInput', FIXTURE);
   await page.waitForTimeout(400);
